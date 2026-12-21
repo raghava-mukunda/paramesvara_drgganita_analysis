@@ -1,0 +1,202 @@
+{
+  "radius": 3437.7466666666664,
+  "sample_count_per_table": 901,
+  "intermediate_test_points_per_interval": 9,
+  "tables": [
+    {
+      "table": "Jupiter manda",
+      "interpolation": {
+        "linear": {
+          "max_abs_error_arcmin": 0.6012822456577283,
+          "rms_error_arcmin": 0.2590662583047826
+        },
+        "cubic spline": {
+          "max_abs_error_arcmin": 0.26837289274402565,
+          "rms_error_arcmin": 0.06574595741464057
+        },
+        "PCHIP": {
+          "max_abs_error_arcmin": 0.26837289274402565,
+          "rms_error_arcmin": 0.06574595741464057
+        }
+      },
+      "maximum_deg": 90.0,
+      "maximum_arcmin": 333.7232053728901,
+      "minimum_deg": 0.0,
+      "minimum_arcmin": 0.0
+    },
+    {
+      "table": "Jupiter śīghra · Capricorn",
+      "interpolation": {
+        "linear": {
+          "max_abs_error_arcmin": 0.8096713430029467,
+          "rms_error_arcmin": 0.35119616673605586
+        },
+        "cubic spline": {
+          "max_abs_error_arcmin": 0.3972488507349681,
+          "rms_error_arcmin": 0.0935820821004926
+        },
+        "PCHIP": {
+          "max_abs_error_arcmin": 0.3972488507349681,
+          "rms_error_arcmin": 0.0935820821004926
+        }
+      },
+      "maximum_deg": 90.0,
+      "maximum_arcmin": 637.3445618099969,
+      "minimum_deg": 0.0,
+      "minimum_arcmin": 0.0
+    },
+    {
+      "table": "Jupiter śīghra · Cancer",
+      "interpolation": {
+        "linear": {
+          "max_abs_error_arcmin": 1.261492440008169,
+          "rms_error_arcmin": 0.6978979086125227
+        },
+        "cubic spline": {
+          "max_abs_error_arcmin": 0.4093808450817278,
+          "rms_error_arcmin": 0.13615141237302614
+        },
+        "PCHIP": {
+          "max_abs_error_arcmin": 0.4093808450817278,
+          "rms_error_arcmin": 0.13615141237302614
+        }
+      },
+      "maximum_deg": 78.7,
+      "maximum_arcmin": 649.2881193769554,
+      "minimum_deg": 0.0,
+      "minimum_arcmin": 0.0
+    },
+    {
+      "table": "Saturn manda",
+      "interpolation": {
+        "linear": {
+          "max_abs_error_arcmin": 0.7116809259937895,
+          "rms_error_arcmin": 0.3250741663611113
+        },
+        "cubic spline": {
+          "max_abs_error_arcmin": 0.3129927462969704,
+          "rms_error_arcmin": 0.07840338211160831
+        },
+        "PCHIP": {
+          "max_abs_error_arcmin": 0.3129927462969704,
+          "rms_error_arcmin": 0.07840338211160831
+        }
+      },
+      "maximum_deg": 90.0,
+      "maximum_arcmin": 420.1211882863113,
+      "minimum_deg": 0.0,
+      "minimum_arcmin": 0.0
+    },
+    {
+      "table": "Saturn śīghra · Capricorn",
+      "interpolation": {
+        "linear": {
+          "max_abs_error_arcmin": 0.4545665406758417,
+          "rms_error_arcmin": 0.2246789470552289
+        },
+        "cubic spline": {
+          "max_abs_error_arcmin": 0.21071470934032277,
+          "rms_error_arcmin": 0.05337131467104625
+        },
+        "PCHIP": {
+          "max_abs_error_arcmin": 0.21071470934032277,
+          "rms_error_arcmin": 0.05337131467104625
+        }
+      },
+      "maximum_deg": 90.0,
+      "maximum_arcmin": 337.2058154108111,
+      "minimum_deg": 0.0,
+      "minimum_arcmin": 0.0
+    },
+    {
+      "table": "Saturn śīghra · Cancer",
+      "interpolation": {
+        "linear": {
+          "max_abs_error_arcmin": 0.5546520231247314,
+          "rms_error_arcmin": 0.32507868907460286
+        },
+        "cubic spline": {
+          "max_abs_error_arcmin": 0.21408709551150196,
+          "rms_error_arcmin": 0.06487858750338353
+        },
+        "PCHIP": {
+          "max_abs_error_arcmin": 0.21408709551150196,
+          "rms_error_arcmin": 0.06487858750338353
+        }
+      },
+      "maximum_deg": 82.5,
+      "maximum_arcmin": 338.9875241629238,
+      "minimum_deg": 0.0,
+      "minimum_arcmin": 0.0
+    }
+  ],
+  "adaptive_grid": [
+    {
+      "table": "Jupiter manda",
+      "grid_type": "adaptive",
+      "knot_count": 16,
+      "candidate_step_deg": 1,
+      "evaluation_step_deg": 0.1,
+      "max_error_arcmin": 0.3543111175220588,
+      "knots_deg": "0;23;31;38;44;49;54;58;62;66;70;74;78;82;86;90",
+      "uniform_max_error_arcmin": 0.6012822456577283,
+      "uniform_knots_deg": "0;6;12;18;24;30;36;42;48;54;60;66;72;78;84;90"
+    },
+    {
+      "table": "Jupiter śīghra · Capricorn",
+      "grid_type": "adaptive",
+      "knot_count": 16,
+      "candidate_step_deg": 1,
+      "evaluation_step_deg": 0.1,
+      "max_error_arcmin": 0.5638529559772678,
+      "knots_deg": "0;12;21;29;36;42;48;54;59;64;69;73;77;81;85;90",
+      "uniform_max_error_arcmin": 0.8347616643561651,
+      "uniform_knots_deg": "0;6;12;18;24;30;36;42;48;54;60;66;72;78;84;90"
+    },
+    {
+      "table": "Jupiter śīghra · Cancer",
+      "grid_type": "adaptive",
+      "knot_count": 16,
+      "candidate_step_deg": 1,
+      "evaluation_step_deg": 0.1,
+      "max_error_arcmin": 1.0645341915976587,
+      "knots_deg": "0;10;17;23;29;35;40;46;51;57;62;67;73;78;84;90",
+      "uniform_max_error_arcmin": 1.261492440008169,
+      "uniform_knots_deg": "0;6;12;18;24;30;36;42;48;54;60;66;72;78;84;90"
+    },
+    {
+      "table": "Saturn manda",
+      "grid_type": "adaptive",
+      "knot_count": 16,
+      "candidate_step_deg": 1,
+      "evaluation_step_deg": 0.1,
+      "max_error_arcmin": 0.47620548354245784,
+      "knots_deg": "0;16;25;32;39;44;50;55;59;64;69;73;77;81;85;90",
+      "uniform_max_error_arcmin": 0.7116809259937895,
+      "uniform_knots_deg": "0;6;12;18;24;30;36;42;48;54;60;66;72;78;84;90"
+    },
+    {
+      "table": "Saturn śīghra · Capricorn",
+      "grid_type": "adaptive",
+      "knot_count": 16,
+      "candidate_step_deg": 1,
+      "evaluation_step_deg": 0.1,
+      "max_error_arcmin": 0.3659463547645032,
+      "knots_deg": "0;9;17;25;32;39;45;51;57;62;67;72;77;81;85;90",
+      "uniform_max_error_arcmin": 0.4545665406758417,
+      "uniform_knots_deg": "0;6;12;18;24;30;36;42;48;54;60;66;72;78;84;90"
+    },
+    {
+      "table": "Saturn śīghra · Cancer",
+      "grid_type": "adaptive",
+      "knot_count": 16,
+      "candidate_step_deg": 1,
+      "evaluation_step_deg": 0.1,
+      "max_error_arcmin": 0.5070682031117428,
+      "knots_deg": "0;8;15;22;28;34;40;46;51;57;62;67;73;78;84;90",
+      "uniform_max_error_arcmin": 0.5546520231247314,
+      "uniform_knots_deg": "0;6;12;18;24;30;36;42;48;54;60;66;72;78;84;90"
+    }
+  ],
+  "provenance_note": "The user reports independently checking the table entries against the original text. Integer values are packaged for analysis with their source-check status; the accompanying unrounded residuals are those reported in the supplied referee manuscript."
+}

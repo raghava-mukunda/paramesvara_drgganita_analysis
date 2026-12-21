@@ -1,0 +1,1 @@
+"""Historical Dṛggaṇita equation implementation."""

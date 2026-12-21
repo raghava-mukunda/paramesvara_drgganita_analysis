@@ -1,0 +1,6 @@
+cff-version: 1.2.0
+message: "If you use this research software, please cite the repository and the primary sources listed in README.md."
+title: "Computational reconstruction of selected Dṛggaṇita planetary equations"
+type: software
+version: 0.2.0
+date-released: 2026-12-06

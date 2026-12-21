@@ -1,0 +1,42 @@
+{
+  "source_archive": "three_model_validation.zip",
+  "sign_rule": {
+    "manda": "(-,-,+,+)",
+    "sighra": "(+,+,-,-)"
+  },
+  "method": "offline replay against archived JPL Horizons vectors; no network retrieval; no parameter fitting",
+  "planets": {
+    "Jupiter": {
+      "n": 121,
+      "longitude_error": {
+        "n": 121,
+        "bias_deg": 1.231443762217406,
+        "mae_deg": 17.509493685798375,
+        "rmse_deg": 19.70492050456107,
+        "median_abs_deg": 19.087381029329038,
+        "max_abs_deg": 31.880452843395915,
+        "p95_abs_deg": 30.70470944739273
+      },
+      "max_abs_monthly_longitude_change_deg": 12.149868037532002,
+      "max_abs_monthly_residual_change_deg": 16.124233707223254,
+      "first_epoch": "2020-01-01T00:00:00+00:00",
+      "last_epoch": "2030-01-01T00:00:00+00:00"
+    },
+    "Saturn": {
+      "n": 121,
+      "longitude_error": {
+        "n": 121,
+        "bias_deg": -5.070507844139779,
+        "mae_deg": 9.80292060035696,
+        "rmse_deg": 11.488026426172226,
+        "median_abs_deg": 9.052961014868913,
+        "max_abs_deg": 21.931093881563015,
+        "p95_abs_deg": 20.441496287342716
+      },
+      "max_abs_monthly_longitude_change_deg": 6.053582813242997,
+      "max_abs_monthly_residual_change_deg": 8.463288930171757,
+      "first_epoch": "2020-01-01T00:00:00+00:00",
+      "last_epoch": "2030-01-01T00:00:00+00:00"
+    }
+  }
+}

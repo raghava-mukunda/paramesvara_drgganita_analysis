@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.egg-info/
+outputs/date_positions/
+outputs/*_jpl.csv
+outputs/*_comparison.csv

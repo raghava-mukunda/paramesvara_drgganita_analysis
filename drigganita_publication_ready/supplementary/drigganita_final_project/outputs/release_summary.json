@@ -1,0 +1,33 @@
+{
+  "release": "0.3.0",
+  "date": "2026-12-06",
+  "offline_test_command": "python -m pytest -q",
+  "offline_test_result": "37 passed",
+  "equation_table_scope": {
+    "bodies": [
+      "Jupiter",
+      "Saturn"
+    ],
+    "series": [
+      "manda",
+      "sighra Capricorn hemisphere",
+      "sighra Cancer hemisphere"
+    ],
+    "entries": 90,
+    "comparison_basis": "Hirose (2021), Tables 10 and 12",
+    "max_abs_difference_arcmin": 1
+  },
+  "source_critical_additions": [
+    "Three numerical manuscript alternatives encoded separately",
+    "Local least-squares parameter identifiability and Jacobian conditioning",
+    "Source-critical report with page-level source mapping and claim boundaries",
+    "Multi-epoch JPL Horizons validation pipeline"
+  ],
+  "historical_model_status": "provisional",
+  "unresolved_publication_gates": [
+    "Implement and verify the full Sarma I.1.7-9 calendar/ahargana conversion",
+    "Complete a clause-by-clause mapping of Sarma I.3.18cd-22 to signed Jupiter/Saturn true-longitude operations",
+    "Run and archive a live JPL Horizons/DE ephemeris multi-epoch comparison after the historical model is closed"
+  ],
+  "live_jpl_validation_run": false
+}

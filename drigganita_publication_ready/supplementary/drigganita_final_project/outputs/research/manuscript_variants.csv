@@ -1,0 +1,4 @@
+﻿planet,series,anomaly_deg,edition_arcmin,manuscripts_CDE_arcmin,delta_arcmin
+Jupiter,slow,42,215,227,12
+Saturn,fast_capricorn,78,325,315,-10
+Saturn,fast_capricorn,84,332,312,-20

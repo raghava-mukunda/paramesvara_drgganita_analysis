@@ -1,0 +1,45 @@
+{
+  "source_archive": "three_model_validation.zip",
+  "epochs": {
+    "start": "2020-01-01",
+    "end": "2030-01-01",
+    "cadence": "MS",
+    "n_per_planet": 121
+  },
+  "source_derived_signs": {
+    "manda": "(-,-,+,+)",
+    "sighra": "(-,-,+,+)",
+    "basis": "Sarma D\u1e5bgga\u1e47ita I.3.4cd\u20135ab and I.3.18\u201322; Hirose (2021) \u00a73.2 and epicycle constructions \u00a7\u00a73.7\u20133.8. Positive sine magnitudes are converted to signed longitude corrections by the oriented epicycle displacement. The Sanskrit verses prescribe class-specific order; they do not print a four-character sign table."
+  },
+  "execution": "offline replay using the exact archived JPL Horizons vectors; no JPL refetch; no fitting or parameter changes",
+  "planets": {
+    "Jupiter": {
+      "n": 121,
+      "longitude_error": {
+        "n": 121,
+        "bias_deg": 1.4950665779427958,
+        "mae_deg": 4.267881827431104,
+        "rmse_deg": 5.26605756085507,
+        "median_abs_deg": 3.945035236896871,
+        "max_abs_deg": 11.643833619959395,
+        "p95_abs_deg": 10.607832703003623
+      },
+      "max_abs_monthly_longitude_change_deg": 9.53756952488763,
+      "max_abs_monthly_residual_change_deg": 4.364324137318022
+    },
+    "Saturn": {
+      "n": 121,
+      "longitude_error": {
+        "n": 121,
+        "bias_deg": -4.739860509816407,
+        "mae_deg": 4.877515549415188,
+        "rmse_deg": 5.558799460099521,
+        "median_abs_deg": 4.907281907938966,
+        "max_abs_deg": 9.743831176913972,
+        "p95_abs_deg": 9.108191496537188
+      },
+      "max_abs_monthly_longitude_change_deg": 5.129580660335648,
+      "max_abs_monthly_residual_change_deg": 2.1049621009564703
+    }
+  }
+}

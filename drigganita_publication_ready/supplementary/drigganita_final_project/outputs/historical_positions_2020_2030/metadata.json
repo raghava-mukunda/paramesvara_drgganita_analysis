@@ -1,0 +1,14 @@
+{
+  "epochs": 121,
+  "start": "2020-01-01 00:00:00+00:00",
+  "end": "2030-01-01 00:00:00+00:00",
+  "planets": [
+    "Jupiter",
+    "Saturn"
+  ],
+  "source_model": "Paramesvara Drgganita Part I mean motion, dhruva, manda/sighra equations",
+  "correction_order": "I.3.18-19 and I.3.22: superior-planet slow-first; full sighra anomaly recomputed after full manda correction",
+  "time_input": "UTC date converted to JD; ahargana = JD - 588465.5",
+  "comparison_offset_deg": 23.8530555,
+  "note": "This is a position-series export, not a JPL residual table. The archived Kepler/JPL baseline is a separate fixed-J2000 two-body experiment."
+}

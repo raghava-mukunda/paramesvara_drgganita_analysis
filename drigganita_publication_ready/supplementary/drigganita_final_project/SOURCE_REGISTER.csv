@@ -1,0 +1,23 @@
+﻿Body,Parameter,Recorded value,Unit,Source location,Evidence/status
+Sun,mean revolutions,116,revolutions,"Sarma 1963, Part I I.1.10; Part II cross-check",transcribed; full collation still required
+Sun,civil-day denominator,42370,days,"Sarma 1963, Part I I.1.10; Part II cross-check",transcribed; full collation still required
+Sun,zero-Kali dhruva,+0°20′22″,degrees,"Sarma 1963, Part I II.1; decoded Part II",source-derived; operation in full sequence to verify
+Jupiter,mean revolutions,53,revolutions,"Sarma 1963, Part I I.1.16; Part II cross-check",transcribed; full collation still required
+Jupiter,civil-day denominator,229613,days,"Sarma 1963, Part I I.1.16; Part II cross-check",transcribed; full collation still required
+Jupiter,zero-Kali dhruva,−2°59′,degrees,"Sarma 1963, Part I II.4; decoded Part II",source-derived; sign in true-longitude sequence to verify
+Jupiter,manda apogee,202°,degrees,"Sarma 1963, Part I I.3.1–2",transcribed; frame convention to document
+Jupiter,manda divisor a,114;17,sexagesimal,"Hirose 2021, Table 5, p.345",Hirose reconstruction
+Jupiter,manda correction b,−311,sexagesimal,"Hirose 2021, Table 5, p.345",Hirose reconstruction
+Jupiter,śīghra divisor a,50,sexagesimal,"Hirose 2021, Table 5, p.345",Hirose reconstruction
+Jupiter,śīghra correction b,1031,sexagesimal,"Hirose 2021, Table 5, p.345",Hirose reconstruction
+Saturn,mean revolutions,13,revolutions,"Sarma 1963, Part I I.1.18; Part II cross-check",transcribed; full collation still required
+Saturn,civil-day denominator,139955,days,"Sarma 1963, Part I I.1.18; Part II cross-check",transcribed; full collation still required
+Saturn,zero-Kali dhruva,+4°08′,degrees,"Sarma 1963, Part I II.5; decoded Part II",source-derived; sign in true-longitude sequence to verify
+Saturn,manda apogee,266°,degrees,"Sarma 1963, Part I I.3.1–2",transcribed; frame convention to document
+Saturn,manda divisor a,84;13,sexagesimal,"Hirose 2021, Table 5, p.345",Hirose reconstruction
+Saturn,manda correction b,−1586,sexagesimal,"Hirose 2021, Table 5, p.345",Hirose reconstruction
+Saturn,śīghra divisor a,90;13,sexagesimal,"Hirose 2021, Table 5, p.345",Hirose reconstruction
+Saturn,śīghra correction b,300,sexagesimal,"Hirose 2021, Table 5, p.345",Hirose reconstruction
+All,great-sine radius,"3437;44,48",sexagesimal,"Hirose 2021, Table 3, p.340",reconstructed sine-table radius
+All,Kali epoch anchor,JD 588465.5,Julian Day,Conventional epoch adopted by project,epoch/time-boundary convention still to resolve
+All,comparison ayanāṃśa,23.8530555°,degrees,Lahiri J2000 comparison convention,modern convention; not a Dṛggaṇita parameter

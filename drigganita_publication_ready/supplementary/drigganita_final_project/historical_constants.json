@@ -1,0 +1,93 @@
+{
+  "metadata": {
+    "work": "Dṛggaṇita of Parameśvara",
+    "critical_edition": "K. V. Sarma (ed.), Dṛggaṇita, 1963",
+    "cross_check": "Sho Hirose (2021), Equation Tables in the Dṛggaṇita of Parameśvara",
+    "epoch": "Beginning of Kali Yuga, conventional midnight epoch",
+    "epoch_calendar_date": "18 February 3102 BCE (Julian calendar)",
+    "epoch_jd": 588465.5,
+    "time_origin_note": "JD 588465.5 is the conventional epoch anchor used here. The local-meridian/day-boundary convention must be stated when comparing ancient instants.",
+    "ahargana_definition": "For exact modern instants, continuous JD - 588465.5 is used as an elapsed-time coordinate. This matches the published 2010 integer Kali-ahargana example at midnight JD. It is not claimed to implement the traditional Saka-year/month/tithi converter of I.1.7-9 for arbitrary calendar inputs.",
+    "source_note": "Planetary revolutions, civil-day denominators, correction intervals, and zero-Kali dhruvas are transcribed from Part I ch. 1 and ch. 2 and cross-checked against the decoded Part II kaṭapayādi readings.",
+    "coordinate_note": "JPL vectors are geometric geocentric vectors in the fixed ecliptic and mean equinox of reference epoch (J2000). The JPL tropical/J2000 longitude is shifted by the declared 23.8530555 degree Lahiri J2000 comparison origin to compare with Dṛggaṇita zodiacal longitude. This is a comparison convention, not a Dṛggaṇita source constant; see COORDINATE_FRAME_AUDIT.md.",
+    "comparison_ayanamsa_j2000_deg": 23.8530555,
+    "comparison_ayanamsa_name": "Lahiri at J2000 (comparison convention only; not a Dṛggaṇita source constant)",
+    "mean_motion_cross_check": "Part I bhūtasaṃkhyā values agree with Part II kaṭapayādi decoding; decoded source notes report the same revolution/day pairs.",
+    "dhruva_cross_check": "Zero-Kali corrections independently listed in Dṛggaṇita II.12–15; Jupiter is subtractive 2°59′ and Saturn additive 4°08′.",
+    "historical_true_longitude_status": "Signed superior-planet correction sequence implemented from Sarma I.3.4cd–5ab and I.3.18–22 with Hirose (2021) §§3.2, 3.7–3.8; continuous-JD ahargana remains a separate calendar-convention approximation pending I.1.7–9 audit.",
+    "manuscript_variant_status": "Numerically distinct Jupiter/Saturn variants reported by Hirose 2021 Tables 10 and 12 are encoded separately in research/manuscript_variants.py.",
+    "ahargana_source_audit": "Sarma I.1.7 annual rule: Kali years x (1461/4) x (1 + 1/42077); Saka-to-Kali offset 3179. Source audit in AHARGANA_SOURCE_AUDIT.md. Traditional-calendar conversion and exact sunrise convention are distinguished from JD instant mapping."
+  },
+  "Sun": {
+    "revolutions": 116,
+    "civil_days": 42370,
+    "dhruva_deg": 0.33944444444444444,
+    "long_period_correction": {
+      "direction": -1,
+      "arcseconds": 60.0,
+      "every_days": 45486
+    },
+    "source_verses": [
+      "I.1.10",
+      "I.2.1"
+    ]
+  },
+  "Jupiter": {
+    "revolutions": 53,
+    "civil_days": 229613,
+    "dhruva_deg": -2.9833333333333334,
+    "long_period_correction": {
+      "direction": 1,
+      "arcseconds": 1.0,
+      "every_days": 141478
+    },
+    "manda_apogee_deg": 202.0,
+    "fast_apogee": "mean_sun",
+    "source_verses": [
+      "I.1.16",
+      "I.2.4",
+      "I.3.1-4ab"
+    ]
+  },
+  "Saturn": {
+    "revolutions": 13,
+    "civil_days": 139955,
+    "dhruva_deg": 4.133333333333333,
+    "long_period_correction": {
+      "direction": -1,
+      "arcseconds": 60.0,
+      "every_days": 1395953
+    },
+    "manda_apogee_deg": 266.0,
+    "fast_apogee": "mean_sun",
+    "source_verses": [
+      "I.1.18",
+      "I.2.5",
+      "I.3.1-4ab"
+    ]
+  },
+  "equation_parameters": {
+    "great_sine_radius": 3437.7466666666664,
+    "source": "Hirose (2021), Table 5",
+    "Jupiter": {
+      "manda": {
+        "a": 114.28333333333333,
+        "b": -311.0
+      },
+      "sighra": {
+        "a": 50.0,
+        "b": 1031.0
+      }
+    },
+    "Saturn": {
+      "manda": {
+        "a": 84.21666666666667,
+        "b": -1586.0
+      },
+      "sighra": {
+        "a": 90.21666666666667,
+        "b": 300.0
+      }
+    }
+  }
+}

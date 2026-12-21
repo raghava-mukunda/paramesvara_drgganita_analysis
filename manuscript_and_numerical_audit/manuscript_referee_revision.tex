@@ -1,0 +1,502 @@
+\documentclass[pdflatex,sn-mathphys-ay]{sn-jnl}% Math and Physical Sciences Author Year Reference Style
+
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{tabularx,array}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{amsthm}%
+\usepackage{mathrsfs}%
+\usepackage[title]{appendix}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{manyfoot}%
+\usepackage{booktabs}%
+\usepackage{algorithm}%
+\usepackage{algorithmicx}%
+\usepackage{algpseudocode}%
+\usepackage{listings}%
+\usepackage{tikz}%
+\usetikzlibrary{arrows.meta,calc}%
+
+\raggedbottom
+
+\begin{document}
+
+\title[Numerical Audit of Planetary Equation Tables in Parameśvara's \textit{Dṛggaṇita}]{Computational Reconstruction and Numerical Audit of the \textit{Manda} and \textit{Śīghra} Equation Tables in Parameśvara's \textit{Dṛggaṇita}}
+
+\author*[1]{\fnm{Anonymous} \sur{Author}}\email{anonymous@example.invalid}
+
+\affil*[1]{\orgdiv{Anonymous Department}, \orgname{Anonymous Institution for Double-Anonymous Review}}
+
+\abstract{This paper presents a computational reconstruction and numerical audit of the \textit{manda} (slow) and \textit{śīghra} (fast) equation procedures in Parameśvara's \textit{Dṛggaṇita}, restricted to the Jupiter and Saturn equation tables. Following Hirose's published reconstruction, the implementation includes the great-sine radius $R=3437;44,48$, Mādhava's 24-entry sine table at $3^{\circ}45^{\prime}$ intervals, piecewise-linear interpolation, corrected divisors, and both the iterative approximation and direct Euclidean evaluation of the fast radial distance. Six published tables provide 90 anomaly--value pairs at reduced anomalies $6^{\circ},12^{\circ},\ldots,90^{\circ}$. All 90 computed values lie within $1^{\prime}$ of the published integer-arcminute entries, and 59 (65.6\%) match exactly. Controlled ablations show that the approximate and square-root radial-distance methods differ by less than $9.5\times10^{-5}$ arcminute at the tabulated nodes, while truncation performs worse than nearest-integer rounding (43/90 versus 59/90 exact matches). Pointwise unrounded residuals are reported in the manuscript and supplementary data. The contribution is an independently executable numerical audit of the published reconstruction, not a new philological edition or a complete date-specific historical ephemeris.}
+
+\keywords{Parameśvara, \textit{Dṛggaṇita}, Kerala school of astronomy, \textit{manda}, \textit{śīghra}, Mādhava sine table, computational history of astronomy}
+
+\maketitle
+
+\section{Introduction}\label{sec1}
+
+Historical Indian astronomical treatises encode mathematical procedures in metrical Sanskrit alongside precomputed numerical tables. Evaluating these procedures requires translating verbal algorithmic rules, sexagesimal constants, and letter-numeral encodings into executable code while preserving the operational distinctions of the primary sources. Within the Kerala school of astronomy and mathematics, Parameśvara (ca.\ 1360--1460 CE) composed the \textit{Dṛggaṇita} in 1431--1432 CE to bring computed planetary positions into closer alignment with sustained eclipse and planetary observations \citep{hirose2021,sarma1963,sarma1972,plofker2009,pingree1981}. The Kerala tradition is best understood within the wider history of Sanskrit mathematical astronomy, whose textual genres, computational practices, and transmission have been documented in specialist surveys \citep{neugebauer1975,pingree1970,pingree1971}. The treatise is organized into two complementary parts: the first sets out procedural rules and encodes numerical parameters in the \textit{bhūtasaṃkhyā} word-numeral system, whereas the second presents versified equation tables at $6^{\circ}$ intervals using the \textit{kaṭapayādi} consonant-digit notation, a numerical system whose regional history and variants have been examined in detail \citep{sarma2012,sarma2009,sarma2003}.
+
+This dual textual architecture creates a direct numerical falsifiability test. If an implementation of the procedural equations described in the first part reproduces the precomputed \textit{kaṭapayādi} table entries preserved in the second part, the computational pipeline is internally consistent with the textual reconstruction. Conversely, residual discrepancies isolate points of numerical sensitivity, such as interpolation grid spacing, divisor rounding, branch signs, or scribal variants across manuscript witnesses. In this study, we focus on the outer planets Jupiter and Saturn and examine a bounded technical question: does an explicit Python implementation of the equation procedures reconstructed by \citet{hirose2021} reproduce the ninety published integer-arcminute entries across the six Jupiter and Saturn equation tables?
+
+The computational experiment is deliberately limited to the numerical procedures needed to reproduce these six tables. The source parameters and reference integer entries are taken from Hirose's published reconstruction and checked against Sarma's edition; the implementation independently evaluates the sine interpolation, corrected divisor, equation arc, and fast radial-distance constructions. The study therefore tests the reproducibility of the reconstructed numerical pipeline, rather than claiming a new decoding of all Sanskrit numerical verses or a new planetary theory.
+
+The paper makes three bounded contributions. First, it provides a modular implementation of the reconstructed Jupiter and Saturn \textit{manda} and \textit{śīghra} equation magnitudes. Second, it audits all ninety published entries point by point and reports both integer and unrounded residuals. Third, it performs controlled numerical ablations of the radial-distance and final-rounding procedures, allowing the observed residual patterns to be tested rather than merely described. Section~\ref{sec2} describes the source encodings and software architecture; Section~\ref{sec:scope} defines the evidential boundary; Section~\ref{sec4} reconstructs the equations; Section~\ref{sec6} reports the numerical audit and ablations; and Sections~\ref{sec7}--\ref{sec8} discuss limitations and conclusions.
+
+\section{Textual Encoding and Software Architecture}\label{sec2}
+
+\subsection{Dual Numerical Representations in the \textit{Dṛggaṇita}}\label{subsec2_1}
+
+As analyzed by \citet{hirose2021} and edited by \citet{sarma1963}, the \textit{Dṛggaṇita} separates procedural instructions from tabular data across distinct representational idioms. In the first part, chapters 1 through 4 specify the elapsed Kali day count (\textit{ahargaṇa}), mean planetary motions, epochal constants (\textit{dhruva}), observer longitude corrections, slow and fast apogees, base and upright sines, corrected divisors, and true-planet longitude procedures. Numerical parameters in this part are expressed in \textit{bhūtasaṃkhyā}, a system in which conventional Sanskrit nouns associated with fixed numbers are combined in place-value order.
+
+In the second part, verses 25--43 encode the slow (\textit{manda}) and fast (\textit{śīghra}) equation tables at $6^{\circ}$ anomaly intervals using \textit{kaṭapayādi} notation, which maps Sanskrit consonants to the digits $0$ through $9$ while treating standalone vowels as zero \citep{hirose2021,sarma2012,sarma2003}. The use of linguistic forms to preserve numerical data is not unique to this treatise; word-numeral and alphabetic systems occur across the Sanskrit mathematical and astronomical corpus \citep{sarma2003}. Table~\ref{tab:katapayadi} summarizes the consonant-to-digit correspondence used in this encoding. Because multiple consonants represent the same digit, distinct lexical readings in surviving manuscripts can encode identical numerical values, whereas minor orthographic corruptions in conjunct consonants can alter a decoded digit. For example, a versified entry in \textit{Dṛggaṇita} 2.26 illustrates how \textit{kaṭapayādi} syllables are embedded directly within metrical Sanskrit:
+\begin{quote}
+\textit{\textbf{jā}to \textbf{ba}lāya \textbf{na} \textbf{na}ra\textbf{ś} \textbf{ca}cāra \textbf{nī}lā\textbf{ṅ}gi \textbf{ru}ddhagu\textbf{ḥ} \textbf{ś}ramavit |}\\
+\textit{\textbf{su}ni\textbf{ś}ā \textbf{su}marma punitā\textbf{d} \textbf{dhū}li\textbf{ṣu} \textbf{dhū}rte\textbf{ṣu} \textbf{dhī}jitau vinasa\textbf{ḥ} |}\\
+\textit{\textbf{sū}nārthi\textbf{k}ṣitisūno\textbf{ḥ} ṣaḍaṃśajā māndajā imā jīvā\textbf{ḥ} ||2.26||}
+\end{quote}
+In our digital representation, the term ``table'' denotes an analytically normalized sequence of fifteen discrete argument--value pairs extracted from these versified sequences rather than a claim regarding the physical layout of columns in the historical manuscripts.
+
+\begin{table}[htbp]
+\caption{Correspondence between Sanskrit consonants and digits in the \textit{kaṭapayādi} numerical system as applied to versified equation tables; vowels without a preceding consonant denote $0$.}\label{tab:katapayadi}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lllll}
+\toprule
+$k = 1$ & $kh = 2$ & $g = 3$ & $gh = 4$ & $\dot{n} = 5$ \\
+$c = 6$ & $ch = 7$ & $j = 8$ & $jh = 9$ & $\tilde{n} = 0$ \\
+\midrule
+$\text{ṭ} = 1$ & $\text{ṭ}h = 2$ & $\text{ḍ} = 3$ & $\text{ḍ}h = 4$ & $\text{ṇ} = 5$ \\
+$t = 6$ & $th = 7$ & $d = 8$ & $dh = 9$ & $n = 0$ \\
+\midrule
+$p = 1$ & $ph = 2$ & $b = 3$ & $bh = 4$ & $m = 5$ \\
+\midrule
+$y = 1$ & $r = 2$ & $l = 3$ & $v = 4$ & $\acute{s} = 5$ \\
+$\text{ṣ} = 6$ & $s = 7$ & $h = 8$ & $\text{ḷ} = 9$ & vowel alone $= 0$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The broader mathematical setting of Indian planetary models, including the geometrical interpretation of their corrections, has also been examined comparatively in the history of astronomy literature \citep{duke2005}. The present audit treats the decoded integer-arcminute entries and equation parameters reported by \citet{hirose2021} as fixed inputs. It does not perform an independent collation of manuscript witnesses or re-decode every Sanskrit verse from scratch. Separating computational reproducibility from primary philological collation keeps the inference exact: our validation tests whether the reconstructed mathematical machinery reproduces the published numerical tables at the fifteen sampled arguments per table.
+
+\subsection{Modular Software Architecture}\label{subsec2_2}
+
+The codebase is implemented in Python using NumPy and pandas for numerical and tabular operations; the numerical algorithms are expressed as explicit deterministic procedures suitable for independent verification \citep{press2007}. NumPy provides the array-based numerical foundation used widely in scientific Python, while pandas supplies labelled tabular data structures for audit outputs \citep{harris2020,mckinney2010}. The Python language implementation and its standard reference documentation provide the execution environment for the accompanying scripts \citep{vanrossum2009}. As summarized in Table~\ref{tab:architecture}, the repository isolates the historical equation engine from modern ephemeris and parameter-fitting modules so that the table audit runs locally without network access or modern orbital priors.
+
+\begin{table}[htbp]
+\caption{Architectural separation of modules in the \texttt{drigganita} codebase, showing the modules directly used in the historical equation-table audit.}\label{tab:architecture}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}p{0.23\textwidth}p{0.27\textwidth}p{0.20\textwidth}p{0.20\textwidth}}
+\toprule
+Module / File & Core Responsibility & Input Provenance & Validation Status \\
+\midrule
+\texttt{drigganita/historical/}\newline\texttt{equations.py} & Great-sine scaling, Mādhava 24-entry table, linear/inverse interpolation, divisors, \textit{manda}/\textit{śīghra} arcs, radial distance & \citet{hirose2021} sexagesimal parameters and sine table & Covered by regression tests and 90-point table audit \\
+\texttt{drigganita/historical/}\newline\texttt{validate\_tables.py} & Evaluates 15 arguments across 6 Jupiter/Saturn tables; exports pointwise JSON audit & Published integer-arcminute entries \citep{hirose2021} & Completed; outputs \texttt{historical\_table\_}\newline\texttt{validation.json} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+
+
+\section{Scope and Reproducibility}\label{sec:scope}
+
+This paper audits the reconstructed equation magnitudes at the arguments represented in the six published Jupiter and Saturn tables. The modern Kepler--Horizons experiment and exploratory fitting routines are retained in the supplementary software repository for reproducibility, but they are not used as evidence about Parameśvara's model and are not analysed in the present paper. The computational scope is deliberately narrower: reproduce the published equation entries, report pointwise residuals, and test whether the radial-distance approximation or final integer rounding explains the observed discrepancies.
+
+The executable implementation and its regression tests are supplied with the supplementary archive. This emphasis on inspectable computational workflows is consistent with current methodological discussions of reproducibility and verifiability in computational historical research \citep{burrows2023}. The published reference values are transcribed from Hirose's six Jupiter and Saturn tables; the present study independently implements the equations and evaluates each tabulated argument. This independent implementation is useful because it exposes the numerical path from source parameters and sine interpolation to each integer table entry, permits controlled numerical ablation, and makes the remaining one-arcminute differences inspectable point by point. It is a reproducibility and numerical-audit contribution, not a claim to have discovered a new planetary theory.
+
+\section{Mathematical Reconstruction of the Equation Procedures}\label{sec4}
+
+\subsection{Great-Sine Scaling and Mādhava's Sine Table}\label{subsec4_1}
+
+Unlike modern trigonometry on a unit circle, Indian astronomical tables scale sines by a fixed great-sine radius $R$ \citep{gupta1969,hirose2021,ramasubramanian2011,roy2011,vanbrummelen2009}. The historical development of sine tables and interpolation in Indian mathematics has been treated in studies of the Kerala school and the broader history of trigonometry \citep{plofker2009,ramasubramanian2011}. Distinguishing the scaled great sine ($\operatorname{Sin}$) from the dimensionless unit sine ($\sin$), we write:
+\begin{equation}\label{eq:greatsine}
+\operatorname{Sin}\theta = R \sin\theta, \qquad R = 3437;44,48 = 3437 + \frac{44}{60} + \frac{48}{3600} \approx 3437.746667.
+\end{equation}
+Because $R$ approximates the number of arcminutes in one radian ($3437.74677^{\prime}$), small great-sine values are numerically commensurate with arc measures in minutes. Preserving explicit sexagesimal parsing in the source constants prevents unit-conversion errors such as misinterpreting \texttt{114;17} as decimal $114.17$ rather than $114 + 17/60$.
+
+The implementation evaluates great sines using Mādhava's 24-entry table as reproduced by \citet{hirose2021}, tabulated at uniform intervals $\Delta\theta = 3^{\circ}45^{\prime} = 225^{\prime}$ across nodes $\theta_{j} = j\,\Delta\theta$ for $j = 0, 1, \dots, 24$, with lower boundary origin $(\theta_{0}, S_{0}) = (0, 0)$ and upper node $S_{24} = R$ at $90^{\circ}$. For an arbitrary first-quadrant argument $\theta \in [\theta_{j}, \theta_{j+1}]$, let $t = (\theta - \theta_{j})/\Delta\theta$. Forward and inverse piecewise-linear interpolations are defined respectively by:
+\begin{equation}\label{eq:interp}
+\widehat{\operatorname{Sin}}(\theta) = (1 - t)S_{j} + t S_{j+1}, \qquad \hat{\theta}(s) = \theta_{j} + \Delta\theta \cdot \frac{s - S_{j}}{S_{j+1} - S_{j}}.
+\end{equation}
+The inverse operator $\operatorname{arcSin}(s)$ recovers the arc directly from a great-sine magnitude $s \in [S_{j}, S_{j+1}]$, ensuring that forward and inverse operations remain exact inverses with respect to the piecewise-linear interpolant rather than mixing discrete tabulated sines with continuous modern inverse trigonometric functions.
+
+\subsection{Quadrant Reduction, Corrected Divisor, and Equation Components}\label{subsec4_2}
+
+For a general angular argument $\theta$, quadrant reduction decomposes the angle into quadrant index $q = \lfloor \theta / 90^{\circ} \rfloor$ and remainder $u = \theta - 90^{\circ}q \in [0^{\circ}, 90^{\circ})$, mapping $\theta$ to a first-quadrant reduced angle $\theta_{\mathrm{red}}$. Base (\textit{bhuja}) and upright (\textit{koṭi}) great-sine magnitudes are evaluated as $B(\theta) = \widehat{\operatorname{Sin}}(\theta_{\mathrm{red}})$ and $U(\theta) = \widehat{\operatorname{Sin}}(90^{\circ} - \theta_{\mathrm{red}})$. Separating component magnitudes from quadrant sign rules allows the table audit to validate the numerical magnitudes independently of the complete signed longitude convention.
+
+Given an anomaly argument $\kappa$, the reconstructed procedure modifies a tabular divisor parameter $a$ using a correction parameter $b$ to form the corrected divisor $h$, and scales the base and upright components by a factor of $10$ \citep{hirose2021}:
+\begin{equation}\label{eq:divisor}
+h = a + \frac{\operatorname{Sin}\kappa}{b}, \qquad p_{B} = 10\,\frac{\operatorname{Sin}\kappa}{h}, \qquad p_{U} = 10\,\frac{\operatorname{Sin}(90^{\circ} - \kappa)}{h}.
+\end{equation}
+Table~\ref{tab:params} lists the sexagesimal equation parameters adopted from \citet[Table~5]{hirose2021} for Jupiter and Saturn.
+
+\begin{table}[htbp]
+\caption{Equation parameters for Jupiter and Saturn adopted from \citet[Table~5]{hirose2021}. Sexagesimal values (e.g., \texttt{114;17} $= 114 + 17/60$) are parsed explicitly prior to floating-point computation.}\label{tab:params}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}llrrl}
+\toprule
+Planet & Equation & Divisor Parameter $a$ & Correction Parameter $b$ & Source Reference \\
+\midrule
+Jupiter & \textit{manda} (slow) & $114;17$ & $-311$ & \citet{hirose2021}, Table 5 \\
+Jupiter & \textit{śīghra} (fast) & $50$ & $1031$ & \citet{hirose2021}, Table 5 \\
+Saturn & \textit{manda} (slow) & $84;13$ & $-1586$ & \citet{hirose2021}, Table 5 \\
+Saturn & \textit{śīghra} (fast) & $90;13$ & $300$ & \citet{hirose2021}, Table 5 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Slow Equation, Fast Radial Distance, and Two-Stage Scope Boundary}\label{subsec4_3}
+
+For the slow (\textit{manda}) equation, the scaled base component $p_{B}$ is already expressed in great-sine units, so the equation arc magnitude $\mu$ follows directly from inverse great-sine interpolation,
+\begin{equation}\label{eq:manda}
+\mu = \operatorname{arcSin}(p_{B}),
+\end{equation}
+converted into arcminutes. For the fast (\textit{śīghra}) equation, the hypotenuse (\textit{karṇa} or radial distance $R_{\sigma}$) depends on the zodiacal branch: the upright component $p_{U}$ is added in the Capricorn half-circle (first and fourth quadrants, \textit{makarādi}) and subtracted in the Cancer half-circle (second and third quadrants, \textit{karkyādi}). Our engine implements both the exact Euclidean hypotenuse and the historical arithmetic approximation reconstructed by \citet{hirose2021}:
+\begin{equation}\label{eq:karna_sqrt}
+R_{\sigma,\mathrm{sqrt}} = \sqrt{p_{B}^{2} + (R \pm p_{U})^{2}},
+\end{equation}
+\begin{equation}\label{eq:karna_approx}
+d = R \pm p_{U}, \quad q_{1} = \frac{p_{B}^{2}}{2d}, \quad d_{1} = d + q_{1}, \quad q_{2} = \frac{q_{1}^{2}/2 + q_{1}/34}{d_{1}}, \quad R_{\sigma,\mathrm{approx}} = d_{1} - q_{2}.
+\end{equation}
+The fast equation arc $\sigma$ is then recovered via inverse great-sine interpolation of the normalized chord $s_{\sigma} = (p_{B} \cdot R)/R_{\sigma}$, yielding $\sigma = \operatorname{arcSin}(s_{\sigma})$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{image2.png}
+\caption{Schematic geometry of the slow (left) and fast (right) epicyclic corrections, showing the deferent, eccentric circle, and displaced epicycle centres. The diagram is explanatory rather than a scale drawing; symbols follow the geometric notation used in the source reconstruction.}
+\label{fig:epicycle_geometry}
+\end{figure}
+
+
+
+The present numerical audit stops at the equation magnitudes and their tabulated values. The true-longitude calculation requires additional operations: signed quadrant selection, the sequence of half- and full-corrections, and the source's date and coordinate conventions. Although Sarma I.3.18--22 distinguishes correction order by planetary class, this paper does not use a date-specific signed longitude series as a validated result. Keeping that stage outside the principal claim prevents the table-reproduction test from being mistaken for validation of a complete ephemeris.
+
+\section{Numerical Audit Results and Software Verification}\label{sec6}
+
+\subsection{Automated Test Suite and Reproducibility Command}\label{subsec6_1}
+
+Prior to evaluating the historical tables, the software logic is verified against a 57-test automated suite covering sexagesimal conversion, boundary interpolation at $0^{\circ}$ and $90^{\circ}$, inverse great-sine recovery, quadrant reduction, corrected divisor evaluation, and the two radial-distance branches. Unit tests confirm that the software faithfully executes its mathematical specification, though they cannot by themselves validate Sanskrit textual readings. The table audit executes deterministically from the project root via:
+\begin{verbatim}
+python -m drigganita.historical.validate_tables --planet both --radial-method approx
+\end{verbatim}
+
+\subsection{Pointwise Comparison Across the Six Equation Tables}\label{subsec6_2}
+
+Running the validation command evaluates the fifteen reduced anomalies $6^{\circ},12^{\circ},\ldots,90^{\circ}$ in each of the six Jupiter and Saturn equation tables (ninety entries in total) and compares the rounded integer-arcminute model outputs against the published integer entries in \citet{hirose2021}. The tabulated series begins at $6^{\circ}$; no $0^{\circ}$ row is included. At $90^{\circ}$ the base component reaches the great-sine radius and the upright component vanishes, while the $6^{\circ}$ row is the first non-zero tabulated argument. Table~\ref{tab:audit} and Fig.~\ref{fig:pointwise_residuals} summarize the table-level agreement and pointwise residual structure.
+
+\begin{table}[htbp]
+\caption{Numerical audit results across all six Jupiter and Saturn equation tables ($15$ arguments per table; $90$ entries total) using the historical approximate radial-distance formula (Eq.~\ref{eq:karna_approx}).}\label{tab:audit}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lllrrrr}
+\toprule
+Planet & Equation Table & Branch / Regime & Sampled & Exact Matches & Match Rate & Max $|\Delta|$ \\
+\midrule
+Jupiter & \textit{manda} (slow) & First quadrant & 15 & $10 / 15$ & $66.7\%$ & $1^{\prime}$ \\
+Jupiter & \textit{śīghra} (fast) & Capricorn (\textit{makarādi}) & 15 & $10 / 15$ & $66.7\%$ & $1^{\prime}$ \\
+Jupiter & \textit{śīghra} (fast) & Cancer (\textit{karkyādi}) & 15 & $12 / 15$ & $80.0\%$ & $1^{\prime}$ \\
+Saturn & \textit{manda} (slow) & First quadrant & 15 & $10 / 15$ & $66.7\%$ & $1^{\prime}$ \\
+Saturn & \textit{śīghra} (fast) & Capricorn (\textit{makarādi}) & 15 & $10 / 15$ & $66.7\%$ & $1^{\prime}$ \\
+Saturn & \textit{śīghra} (fast) & Cancer (\textit{karkyādi}) & 15 & $7 / 15$ & $46.7\%$ & $1^{\prime}$ \\
+\midrule
+\textbf{Total} & \textbf{All six tables} & \textbf{Combined audit} & \textbf{90} & $\mathbf{59 / 90}$ & $\mathbf{65.6\%}$ & $\mathbf{1^{\prime}}$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_pointwise_residuals.png}
+\caption{Unrounded residuals (computed minus published integer target) at the fifteen tabulated reduced anomalies for all six tables. The reference values are integer arcminutes; therefore the residual curves include the fractional part of the computed arcminute value.}\label{fig:pointwise_residuals}
+\end{figure}
+
+Across all ninety entries, no computed value differs from its published integer-arcminute target by more than $1^{\prime}$. Overall, $59$ of $90$ entries ($65.6\%$) match the published integers identically, with individual table agreement peaking at $12/15$ ($80.0\%$) for Jupiter's fast Cancer branch and reaching a minimum of $7/15$ ($46.7\%$) for Saturn's fast Cancer branch. Switching the radial-distance routine from the iterative approximation (Eq.~\ref{eq:karna_approx}) to the direct Euclidean square root (Eq.~\ref{eq:karna_sqrt}) preserves the same $1^{\prime}$ maximum discrepancy ceiling across all six tables at integer-arcminute resolution.
+
+The maximum discrepancy alone does not show whether residuals are balanced around zero. We therefore calculate, for each table, the mean absolute residual (MAR) and mean signed residual (MSR) from the pointwise differences $\delta_i = C_i-E_i$, where $C_i$ is the computed integer-arcminute value and $E_i$ is the corresponding published value. Positive MSR indicates that the implementation tends to return larger values; negative MSR indicates the opposite. Table~\ref{tab:residualstats} gives these additional diagnostics. The largest MAR occurs in Saturn's fast Cancer branch ($0.533^{\prime}$), which also has the lowest exact-match count. Its MSR is $-0.400^{\prime}$, indicating a small negative tendency across the sampled points. These are descriptive statistics for the fifteen tabulated arguments in each table; they should not be interpreted as estimates of uncertainty for unsampled anomalies.
+
+\begin{table}[htbp]
+\caption{Pointwise integer-arcminute residual statistics. Residuals are computed minus published values; MAR is mean absolute residual and MSR is mean signed residual.}\label{tab:residualstats}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}llrrrr}
+\toprule
+Planet & Table & Exact matches & MAR ($^{\prime}$) & MSR ($^{\prime}$) & Maximum $|\delta_i|$ ($^{\prime}$) \\
+\midrule
+Jupiter & \textit{manda} & 10/15 & 0.333 & +0.067 & 1 \\
+Jupiter & \textit{śīghra}, Capricorn & 10/15 & 0.333 & +0.067 & 1 \\
+Jupiter & \textit{śīghra}, Cancer & 12/15 & 0.200 & $-0.200$ & 1 \\
+Saturn & \textit{manda} & 10/15 & 0.333 & +0.333 & 1 \\
+Saturn & \textit{śīghra}, Capricorn & 10/15 & 0.333 & $-0.200$ & 1 \\
+Saturn & \textit{śīghra}, Cancer & 7/15 & 0.533 & $-0.400$ & 1 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The residual signs are not uniformly distributed across the six tables. In particular, all five non-zero Saturn \textit{manda} integer residuals are positive, whereas seven of the eight non-zero Saturn fast-Cancer integer residuals are negative. To test two proposed numerical explanations, we performed controlled ablations on the same 90 arguments. First, the approximate \textit{karṇa} expression (Eq.~\ref{eq:karna_approx}) was compared with the direct square-root expression (Eq.~\ref{eq:karna_sqrt}) before final rounding. Second, the same unrounded arcminute outputs were quantized using nearest-integer rounding and truncation toward zero.
+
+The approximate and square-root procedures differ by at most $9.47\times10^{-5}$ arcminute over these 90 table arguments; the mean absolute difference is below $3.3\\times10^{-5}$ arcminute for every table. Both methods therefore produce the same integer-arcminute entries at all 90 nodes. The Saturn fast-Cancer residual pattern is not explained by the choice between these two radial-distance methods at the precision of the published tables.
+
+Nearest-integer rounding yields 59 exact matches and a maximum integer discrepancy of $1^{\\prime}$. Truncation yields only 43 exact matches and increases the maximum discrepancy to $2^{\\prime}$. Thus truncation is inconsistent with the observed table agreement, while nearest-integer rounding is supported as the final quantization rule at the tested nodes. This does not determine whether Parameśvara or the compiler of the surviving tables rounded intermediate quantities at earlier stages. The remaining signed residual pattern is therefore reported descriptively rather than assigned to a specific historical cause.
+
+\begin{table}[htbp]
+\centering
+\caption{Controlled numerical ablations across all 90 tabulated arguments. Radial-distance differences are evaluated before final rounding; exact-match counts and maximum errors are evaluated after integer-arcminute quantization. The radial-distance difference is identical for the two nearest-integer rows because it is measured before quantization.}\label{tab:ablation}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X r r r r}
+\toprule
+Method & Exact & Max. error ($^{\prime}$) & Max. $|\Delta r|$ ($^{\prime}$) & Mean $|\Delta r|$ ($^{\prime}$)\\
+\midrule
+Nearest; approximate radius & 59/90 & 1 & \multirow{2}{*}{$9.47\times10^{-5}$} & \multirow{2}{*}{$<3.3\times10^{-5}$}\\
+Nearest; square-root radius & 59/90 & 1 & & \\
+Truncation; approximate radius & 43/90 & 2 & -- & --\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{fig_residual_statistics.png}
+\caption{Mean signed residual and mean absolute residual for each of the six equation tables, calculated from unrounded computed values relative to the published integer-arcminute entries. The signed statistic indicates directional bias; the absolute statistic indicates typical residual magnitude.}
+\label{fig:residual_statistics}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.76\textwidth]{fig_rounding_ablation.png}
+\caption{Exact table matches under the tested final quantization procedures. The two radial-distance methods give identical integer entries at the 90 tabulated nodes; truncation reduces exact matches.}
+\label{fig:rounding_ablation}
+\end{figure}
+
+\section{Error Analysis and Methodological Boundaries}\label{sec7}
+
+\subsection{Interpreting Sub-Arcminute Residuals and Discretization}\label{subsec7_1}
+
+Because the published \textit{kaṭapayādi} table entries are quantized to integer arcminutes whereas the Python pipeline evaluates floating-point arithmetic, a sub-arcminute difference of even $0.05^{\prime}$ near a half-integer boundary can shift a rounded integer by $1^{\prime}$. Exact integer match counts are therefore sensitive to whether the historical table compiler rounded to the nearest arcminute, truncated fractional arcminutes, or applied intermediate rounding after divisor division. The $1^{\prime}$ maximum discrepancy bound is a useful summary at the published integer resolution, but it does not reveal the underlying unrounded residuals. The exact-match fraction and the residual statistics in Table~\ref{tab:residualstats} should therefore be read together.
+
+Saturn's fast Cancer branch has the lowest exact-match fraction ($7/15$) and the largest MAR ($0.533^{\prime}$). The sign distribution is predominantly negative, as shown in Table~\ref{tab:residualstats}. This is an observed property of the tabulated comparison. It is not yet possible to attribute it to the subtractive radial branch, interpolation curvature, or intermediate rounding, because those mechanisms have not been isolated in a controlled sensitivity analysis. A subsequent analysis should compare unrounded outputs from the two radial-distance methods at identical anomaly arguments, then vary interpolation and rounding independently.
+
+\subsection{Taxonomy of Uncertainty in Computational History of Astronomy}\label{subsec7_2}
+
+A $1^{\prime}$ numerical bound across a reconstructed pipeline aggregates five distinct layers of uncertainty that must not be conflated:
+\begin{enumerate}
+    \item \textbf{Textual uncertainty:} Orthographic variants, damaged syllables, and editorial emendations across surviving manuscript witnesses \citep{sarma1963}.
+    \item \textbf{Decoding uncertainty:} Syllable segmentation in \textit{kaṭapayādi} verses and place-value ordering in \textit{bhūtasaṃkhyā} expressions \citep{hirose2021}.
+    \item \textbf{Algorithmic interpretation uncertainty:} Quadrant sign rules, intermediate rounding conventions, and two-stage correction ordering.
+    \item \textbf{Numerical discretization uncertainty:} Piecewise-linear interpolation across the $3^{\circ}45^{\prime}$ sine grid and iterative square-root approximation.
+    \item \textbf{Implementation uncertainty:} Unit conversions, sexagesimal scaling, and branch-selection logic in software.
+\end{enumerate}
+This distinction between reproducible calculation and historical inference is important in computational work with premodern scientific sources \citep{burrows2023}. Numerical agreement at ninety tabulated nodes confirms internal consistency between our software and Hirose's reconstruction, but it does not prove that the historical tables were computed in that exact operational sequence rather than transmitted from an earlier calculation.
+
+\section{Conclusion}\label{sec8}
+
+This study has implemented and numerically audited the \textit{manda} and \textit{śīghra} equation procedures reconstructed for Parameśvara's \textit{Dṛggaṇita}, concentrating on Jupiter and Saturn. The implementation combines the great-sine convention, Mādhava's tabulated sines, piecewise-linear interpolation, corrected divisors, and two alternative evaluations of the fast radial distance. Against the six published equation tables, all 90 calculated integer-arcminute values differ from their reference entries by no more than $1^{\prime}$; 59 values (65.6\%) agree exactly. Reporting the signed residuals and their mean absolute values adds a diagnostic layer: the Saturn fast-Cancer table has the largest mean absolute residual ($0.533^{\prime}$), while the Jupiter fast-Cancer table has the highest exact-match count (12/15).
+
+The principal contribution is computational reproducibility. The implementation makes the reconstructed procedures executable and exposes the numerical steps that connect the sine table and equation parameters to the published table entries. The comparison between the historical iterative approximation and the direct square-root construction also provides a way to examine the role of the \textit{karṇa} calculation without conflating it with the separate problem of assembling signed true longitudes.
+
+The scope of the result is deliberately limited. The equation parameters and published table values are adopted from Hirose's analysis, cross-checked against Sarma's edition; this study does not independently collate all manuscript witnesses or claim a new critical edition. The numerical audit validates the reconstructed equation magnitudes at the 90 published anomaly arguments. It does not validate a complete quadrant-dependent, date-specific \textit{sphuṭa} (true) planetary ephemeris. The source-based annual Kali-day rule and epoch offset are documented separately, while a full traditional-calendar date converter and historical zodiacal zero-point transformation are not claimed. Modern Kepler--Horizons and parameter-fitting experiments are excluded from the paper's evidential claims and retained only in the supplementary software archive.
+
+Within these boundaries, the principal result is complete: an executable reconstruction of the Jupiter and Saturn \textit{manda} and \textit{śīghra} equation magnitudes reproduces all 90 published table entries to within one arcminute. This is a reproducible computational result about the numerical tables and their reconstructed generating procedures. It should not be enlarged into a claim about the full predictive accuracy of Parameśvara's date-specific planetary model.
+
+\backmatter
+
+\bmhead{Acknowledgements}
+Omitted from the double-anonymous review manuscript; institutional and scholarly acknowledgements will be restored in the camera-ready version.
+
+\section*{Declarations}
+
+\begin{itemize}
+    \item \textbf{Funding:} This research received no external grant funding.
+    \item \textbf{Conflict of interest / Competing interests:} The author declares no competing financial or non-financial interests.
+    \item \textbf{Ethics approval and consent to participate:} Not applicable.
+    \item \textbf{Data and code availability:} The Python source code, 57-test regression suite, and validation output (\texttt{outputs/historical\_table\_validation.json}) are packaged in the supplementary software archive and will be deposited in an open-access repository with a persistent identifier upon acceptance.
+    \item \textbf{Use of generative AI:} Generative AI tools were used in preparing and editing the manuscript. The authors are responsible for checking the mathematical content, source interpretations, software, and reported numerical results.
+\end{itemize}
+
+\begin{appendices}
+
+\section{Pointwise Residuals at the Ninety Tabulated Arguments}\label{app:pointwise}
+
+Table~\ref{tab:pointwise} lists the unrounded residuals in arcminutes at each of the fifteen sampled reduced anomalies. Residuals are computed as model output minus Hirose's published integer-arcminute entry. This table, together with the machine-readable CSV in the supplementary archive, makes the full 90-point comparison independently inspectable.
+
+\begin{table}[htbp]
+\caption{Unrounded residuals (arcmin) at the sampled anomalies. J = Jupiter; S = Saturn; M = \textit{manda}; FC = fast Capricorn; FCa = fast Cancer.}\label{tab:pointwise}
+\scriptsize
+\begin{tabular}{r*{6}{r}}
+\toprule
+Anomaly & J-M & J-FC & J-FCa & S-M & S-FC & S-FCa\\
+\midrule
+6 & -0.229 & +0.608 & -0.082 & -0.207 & -0.540 & +0.111 \\
+12 & -0.153 & +0.168 & -0.472 & +0.356 & -0.174 & -0.696 \\
+18 & -0.145 & -0.678 & -0.636 & +0.201 & -1.132 & -0.943 \\
+24 & +0.383 & -0.282 & +0.137 & -0.181 & -0.636 & -0.078 \\
+30 & +0.161 & +0.408 & +0.024 & -0.090 & +0.248 & -0.258 \\
+36 & +0.501 & +0.466 & -0.350 & -0.251 & +0.119 & -0.050 \\
+42 & +0.283 & -0.007 & -0.269 & +0.255 & +0.071 & -1.166 \\
+48 & +0.010 & +0.464 & +0.242 & +0.746 & -0.094 & -0.006 \\
+54 & -0.772 & -0.285 & -0.811 & +0.812 & +0.420 & -0.626 \\
+60 & -0.216 & -0.252 & +0.297 & +0.420 & +0.654 & -0.768 \\
+66 & -1.187 & -0.689 & -0.214 & -0.362 & +0.071 & -0.894 \\
+72 & -0.437 & -0.188 & -0.910 & +0.853 & -0.036 & -0.428 \\
+78 & -0.478 & +0.504 & +0.079 & +0.537 & -1.005 & -0.535 \\
+84 & +0.505 & +0.983 & +0.184 & +0.533 & +0.033 & +0.886 \\
+90 & +0.723 & +0.345 & +0.345 & +0.121 & +0.206 & +0.206 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Working Glossary of Sanskrit Astronomical Terms}\label{secA1}
+
+Table~\ref{tab:glossary} summarizes the contextual meanings of the Sanskrit astronomical terms used in this study \citep{hirose2021,sarma1963,sarma1972}.
+
+\begin{table}[htbp]
+\caption{Contextual definitions of Sanskrit astronomical terms used in this study.}\label{tab:glossary}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}p{0.24\textwidth}p{0.72\textwidth}}
+\toprule
+Sanskrit Term (IAST) & Operational Meaning in the \textit{Dṛggaṇita} Reconstruction \\
+\midrule
+\textit{Dṛggaṇita} & ``Observation and Computation''; Parameśvara's 1431--1432 CE astronomical treatise revising earlier \textit{Parahita} planetary parameters. \\
+\textit{bhūtasaṃkhyā} & Word-numeral encoding system used in Part~1 of the \textit{Dṛggaṇita} to express procedural parameters via symbolic nouns. \\
+\textit{kaṭapayādi} & Consonant-to-digit encoding system used in Part~2 verses to record precomputed equation tables at $6^{\circ}$ intervals. \\
+\textit{mahā-jyā} / \textit{jyā} & Great sine ($\operatorname{Sin}\theta = R\sin\theta$) scaled by radius $R = 3437;44,48$ rather than unit radius. \\
+\textit{manda} / \textit{śīghra} & Slow and fast planetary equation procedures, respectively; their operational definitions in this paper follow the reconstructed geometry and equations. \\
+\textit{bhuja} / \textit{koṭi} & Base and upright trigonometric components ($\operatorname{Sin}\theta_{\mathrm{red}}$ and $\operatorname{Sin}(90^{\circ}-\theta_{\mathrm{red}})$) within a reduced first quadrant. \\
+\textit{karṇa} & Radial distance / hypotenuse ($R_{\sigma}$) evaluated in the \textit{śīghra} calculation under Capricorn (additive) or Cancer (subtractive) branches. \\
+\textit{dhruva} & Epochal constant or fixed initial planetary longitude at the reference epoch (e.g., \textit{Ārdharātrika} Kali Yuga start). \\
+\textit{madhyama} / \textit{sphuṭa} & Mean planetary longitude prior to equation corrections, and true (corrected) planetary longitude after applying equations. \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\end{appendices}
+
+\begin{thebibliography}{21}
+
+\bibitem[\protect\citeauthoryear{Hirose}{2021}]{hirose2021}
+Hirose, S.:
+Equation tables in the \textit{Dṛggaṇita} of Parameśvara.
+In: Husson, M., Montelle, C., van Dalen, B. (eds.)
+\textit{Editing and Analysing Numerical Tables: Towards a Digital Information System for the History of Astral Sciences},
+P$\Delta L$S 2, pp. 331--362. Brepols, Turnhout (2021).
+
+
+\bibitem[\protect\citeauthoryear{Sarma}{1963}]{sarma1963}
+Sarma, K.V. (ed.):
+\textit{Dṛggaṇita} of Parameśvara.
+Vishveshvaranand Vedic Research Institute, Hoshiarpur (1963).
+
+
+\bibitem[\protect\citeauthoryear{Sarma}{1972}]{sarma1972}
+Sarma, K.V.:
+\textit{A History of the Kerala School of Hindu Astronomy}.
+Vishveshvaranand Vedic Research Institute, Hoshiarpur (1972).
+
+
+\bibitem[\protect\citeauthoryear{Plofker}{2009}]{plofker2009}
+Plofker, K.:
+\textit{Mathematics in India}.
+Princeton University Press, Princeton (2009).
+
+
+\bibitem[\protect\citeauthoryear{Pingree}{1981}]{pingree1981}
+Pingree, D.:
+\textit{Jyotiḥśāstra: Astral and Mathematical Literature}.
+A History of Indian Literature, vol. VI, fasc. 4. Otto Harrassowitz, Wiesbaden (1981).
+
+
+\bibitem[\protect\citeauthoryear{Neugebauer}{1975}]{neugebauer1975}
+Neugebauer, O.:
+\textit{A History of Ancient Mathematical Astronomy}.
+3 vols. Springer, Berlin (1975).
+
+
+\bibitem[\protect\citeauthoryear{Pingree}{1970}]{pingree1970}
+Pingree, D.:
+\textit{Census of the Exact Sciences in Sanskrit}, Series A, vol. 1.
+American Philosophical Society, Philadelphia (1970).
+
+
+\bibitem[\protect\citeauthoryear{Pingree}{1971}]{pingree1971}
+Pingree, D.:
+\textit{Census of the Exact Sciences in Sanskrit}, Series A, vol. 2.
+American Philosophical Society, Philadelphia (1971).
+
+
+\bibitem[\protect\citeauthoryear{Sarma}{2012}]{sarma2012}
+Sarma, S.R.:
+The \textit{Kaṭapayādi} system of numerical notation and its spread outside Kerala.
+\textit{Revue d'histoire des mathématiques} \textbf{18}(1), 37--66 (2012). https://doi.org/10.24033/rhm.167.
+
+
+\bibitem[\protect\citeauthoryear{Sarma}{2009}]{sarma2009}
+Sarma, S.R.:
+On the rationale of the maxim \textit{Aṅkānāṃ Vāmato Gatiḥ}.
+\textit{Gaṇita Bhāratī} \textbf{31}(1--2), 65--86 (2009).
+
+
+\bibitem[\protect\citeauthoryear{Sarma}{2003}]{sarma2003}
+Sarma, S.R.:
+Word and alphabetical numerical systems in India.
+In: Bag, A.K., Sarma, S.R. (eds.) \textit{The Concept of Śūnya}, pp. 37--71.
+Indira Gandhi National Centre for the Arts, New Delhi (2003).
+
+
+\bibitem[\protect\citeauthoryear{Duke}{2005}]{duke2005}
+Duke, D.:
+The equant in India: the mathematical basis of ancient Indian planetary models.
+\textit{Archive for History of Exact Sciences} \textbf{59}(6), 563--576 (2005).
+
+
+\bibitem[\protect\citeauthoryear{Harris et al.}{2020}]{harris2020}
+Harris, C.R., Millman, K.J., van der Walt, S.J., et al.:
+Array programming with NumPy.
+\textit{Nature} \textbf{585}, 357--362 (2020). https://doi.org/10.1038/s41586-020-2649-2.
+
+
+\bibitem[\protect\citeauthoryear{McKinney}{2010}]{mckinney2010}
+McKinney, W.:
+Data structures for statistical computing in Python.
+In: van der Walt, S., Millman, J. (eds.) \textit{Proceedings of the 9th Python in Science Conference}, pp. 51--56 (2010). https://doi.org/10.25080/Majora-92bf1922-00a.
+
+
+\bibitem[\protect\citeauthoryear{Van Rossum and Drake}{2009}]{vanrossum2009}
+Van Rossum, G., Drake, F.L.:
+\textit{Python 3 Reference Manual}.
+ Python Software Foundation, Scotts Valley (2009).
+
+
+\bibitem[\protect\citeauthoryear{Press et al.}{2007}]{press2007}
+Press, W.H., Teukolsky, S.A., Vetterling, W.T., Flannery, B.P.:
+\textit{Numerical Recipes: The Art of Scientific Computing}, 3rd edn.
+Cambridge University Press, Cambridge (2007).
+
+
+\bibitem[\protect\citeauthoryear{Gupta}{1969}]{gupta1969}
+Gupta, R.C.:
+Second order interpolation in Indian mathematics up to the fifteenth century.
+\textit{Indian Journal of History of Science} \textbf{4}(1--2), 86--98 (1969).
+
+
+\bibitem[\protect\citeauthoryear{Ramasubramanian and Srinivas}{2011}]{ramasubramanian2011}
+Ramasubramanian, K., Srinivas, M.D.:
+Development of calculus in India.
+In: Sources in the Development of Mathematics: Series and Products from the Fifteenth to the Twenty-first Century.
+Cambridge University Press, Cambridge (2011).
+
+
+\bibitem[\protect\citeauthoryear{Roy}{2011}]{roy2011}
+Roy, R.:
+Power series in fifteenth-century Kerala.
+In: \textit{Sources in the Development of Mathematics: Series and Products from the Fifteenth to the Twenty-first Century}, pp. 1--15.
+Cambridge University Press, Cambridge (2011).
+
+
+\bibitem[\protect\citeauthoryear{van Brummelen}{2009}]{vanbrummelen2009}
+van Brummelen, G.:
+\textit{The Mathematics of the Heavens and the Earth: The Early History of Trigonometry}.
+Princeton University Press, Princeton (2009).
+
+
+\bibitem[\protect\citeauthoryear{Burrows}{2023}]{burrows2023}
+Burrows, T.:
+Reproducibility, verifiability, and computational historical research.
+\textit{International Journal of Digital Humanities} \textbf{5}, 283--298 (2023). https://doi.org/10.1007/s42803-023-00068-9.
+
+\end{thebibliography}
+
+\end{document}

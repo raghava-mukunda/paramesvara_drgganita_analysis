@@ -1,0 +1,146 @@
+[
+  {
+    "planet": "Jupiter",
+    "series": "slow",
+    "table_reading": "edition",
+    "source_a": 114.28333333333333,
+    "source_b": -311.0,
+    "least_squares_a": 114.36031955443677,
+    "least_squares_b": -307.33435534492054,
+    "rms_residual_arcmin": 0.49684418727097035,
+    "max_abs_residual_arcmin": 1.0612202598773592,
+    "jacobian_rank": 2,
+    "jacobian_singular_values": [
+      8.913628180609052,
+      0.05202880514984243
+    ],
+    "jacobian_condition_number": 171.32102409305566,
+    "interpretation": "Local numerical identifiability only; integer-rounded table values do not uniquely determine the historical parameters."
+  },
+  {
+    "planet": "Jupiter",
+    "series": "slow",
+    "table_reading": "manuscripts_CDE",
+    "source_a": 114.28333333333333,
+    "source_b": -311.0,
+    "least_squares_a": 112.03334526638386,
+    "least_squares_b": -388.0695754085116,
+    "rms_residual_arcmin": 2.8469098379941875,
+    "max_abs_residual_arcmin": 10.131610307404486,
+    "jacobian_rank": 2,
+    "jacobian_singular_values": [
+      8.962134788883175,
+      0.0332071957179175
+    ],
+    "jacobian_condition_number": 269.8853244041774,
+    "interpretation": "Local numerical identifiability only; integer-rounded table values do not uniquely determine the historical parameters."
+  },
+  {
+    "planet": "Jupiter",
+    "series": "fast",
+    "table_reading": "edition",
+    "source_a": 50.0,
+    "source_b": 1031.0,
+    "least_squares_a": 49.94374141694625,
+    "least_squares_b": 1011.6673551377065,
+    "rms_residual_arcmin": 0.4405852143590702,
+    "max_abs_residual_arcmin": 0.9641904336714333,
+    "jacobian_rank": 2,
+    "jacobian_singular_values": [
+      50.099290360649476,
+      0.03182472056350662
+    ],
+    "jacobian_condition_number": 1574.2256168652207,
+    "interpretation": "Local numerical identifiability only; integer-rounded table values do not uniquely determine the historical parameters."
+  },
+  {
+    "planet": "Jupiter",
+    "series": "fast",
+    "table_reading": "manuscripts_CDE",
+    "source_a": 50.0,
+    "source_b": 1031.0,
+    "least_squares_a": 49.94374141694625,
+    "least_squares_b": 1011.6673551377065,
+    "rms_residual_arcmin": 0.4405852143590702,
+    "max_abs_residual_arcmin": 0.9641904336714333,
+    "jacobian_rank": 2,
+    "jacobian_singular_values": [
+      50.099290360649476,
+      0.03182472056350662
+    ],
+    "jacobian_condition_number": 1574.2256168652207,
+    "interpretation": "Local numerical identifiability only; integer-rounded table values do not uniquely determine the historical parameters."
+  },
+  {
+    "planet": "Saturn",
+    "series": "slow",
+    "table_reading": "edition",
+    "source_a": 84.21666666666667,
+    "source_b": -1586.0,
+    "least_squares_a": 84.22217969148784,
+    "least_squares_b": -1651.9819873644885,
+    "rms_residual_arcmin": 0.3509690755636364,
+    "max_abs_residual_arcmin": 0.7561030047273789,
+    "jacobian_rank": 2,
+    "jacobian_singular_values": [
+      14.372162245781018,
+      0.0030347325938699875
+    ],
+    "jacobian_condition_number": 4735.8908243883125,
+    "interpretation": "Local numerical identifiability only; integer-rounded table values do not uniquely determine the historical parameters."
+  },
+  {
+    "planet": "Saturn",
+    "series": "slow",
+    "table_reading": "manuscripts_CDE",
+    "source_a": 84.21666666666667,
+    "source_b": -1586.0,
+    "least_squares_a": 84.22217969148784,
+    "least_squares_b": -1651.9819873644885,
+    "rms_residual_arcmin": 0.3509690755636364,
+    "max_abs_residual_arcmin": 0.7561030047273789,
+    "jacobian_rank": 2,
+    "jacobian_singular_values": [
+      14.372162245781018,
+      0.0030347325938699875
+    ],
+    "jacobian_condition_number": 4735.8908243883125,
+    "interpretation": "Local numerical identifiability only; integer-rounded table values do not uniquely determine the historical parameters."
+  },
+  {
+    "planet": "Saturn",
+    "series": "fast",
+    "table_reading": "edition",
+    "source_a": 90.21666666666667,
+    "source_b": 300.0,
+    "least_squares_a": 89.81020221889011,
+    "least_squares_b": 289.9905359092789,
+    "rms_residual_arcmin": 0.5013289243985567,
+    "max_abs_residual_arcmin": 0.9432711836603858,
+    "jacobian_rank": 2,
+    "jacobian_singular_values": [
+      13.884532868864904,
+      0.10512428979721744
+    ],
+    "jacobian_condition_number": 132.0773048326688,
+    "interpretation": "Local numerical identifiability only; integer-rounded table values do not uniquely determine the historical parameters."
+  },
+  {
+    "planet": "Saturn",
+    "series": "fast",
+    "table_reading": "manuscripts_CDE",
+    "source_a": 90.21666666666667,
+    "source_b": 300.0,
+    "least_squares_a": 88.48530035251372,
+    "least_squares_b": 244.94186632430396,
+    "rms_residual_arcmin": 3.7100263583721045,
+    "max_abs_residual_arcmin": 17.389522254516862,
+    "jacobian_rank": 2,
+    "jacobian_singular_values": [
+      13.759271160972474,
+      0.14758521628114496
+    ],
+    "jacobian_condition_number": 93.22933223041471,
+    "interpretation": "Local numerical identifiability only; integer-rounded table values do not uniquely determine the historical parameters."
+  }
+]

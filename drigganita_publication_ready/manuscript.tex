@@ -1,0 +1,466 @@
+\documentclass[pdflatex,sn-mathphys-ay]{sn-jnl}% Math and Physical Sciences Author Year Reference Style
+
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{amsthm}%
+\usepackage{mathrsfs}%
+\usepackage[title]{appendix}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{manyfoot}%
+\usepackage{booktabs}%
+\usepackage{algorithm}%
+\usepackage{algorithmicx}%
+\usepackage{algpseudocode}%
+\usepackage{listings}%
+\usepackage{tikz}%
+\usetikzlibrary{arrows.meta,calc}%
+
+\raggedbottom
+
+\begin{document}
+
+\title[Numerical Audit of Planetary Equation Tables in Parameśvara's \textit{Dṛggaṇita}]{Computational Reconstruction and Numerical Audit of the \textit{Manda} and \textit{Śīghra} Equation Tables in Parameśvara's \textit{Dṛggaṇita}}
+
+\author*[1]{\fnm{Anonymous} \sur{Author}}\email{anonymous@example.invalid}
+
+\affil*[1]{\orgdiv{Anonymous Department}, \orgname{Anonymous Institution for Double-Anonymous Review}}
+
+\abstract{This paper presents a computational reconstruction and numerical audit of the \textit{manda} (slow) and \textit{śīghra} (fast) planetary equation procedures in Parameśvara's \textit{Dṛggaṇita}, restricted to the Jupiter and Saturn equation tables. Following Hirose's published reconstruction, the implementation includes the great-sine radius $R=3437;44,48$, Mādhava's 24-entry sine table at $3^{\circ}45^{\prime}$ intervals, piecewise-linear interpolation, corrected divisors, and both the iterative approximation and direct Euclidean evaluation of the fast radial distance. Six published tables provide 90 anomaly--value pairs for numerical audit. All 90 computed values lie within $1^{\prime}$ of the published integer-arcminute entries, and 59 (65.6\%) match exactly. Residual distributions are reported table by table. A separate modern baseline compares fixed-J2000 two-body Kepler predictions with geometric JPL Horizons vectors over 121 monthly epochs from 2020 to 2030; this comparison characterizes the simplified Kepler implementation and is not used to assess Parameśvara's historical model. The paper does not claim a complete source-level date-to-position implementation: the signed true-longitude procedure, traditional-calendar input conversion, and historical coordinate zero-point are kept outside the validated table-reconstruction claim. The contribution is a reproducible computational audit of the published equation reconstruction, with explicit boundaries between verified numerical procedures and unresolved historical interpretation.}
+
+\keywords{Parameśvara, \textit{Dṛggaṇita}, Kerala school of astronomy, \textit{manda}, \textit{śīghra}, Mādhava sine table, computational history of astronomy}
+
+\maketitle
+
+\section{Introduction}\label{sec1}
+
+Historical Indian astronomical treatises encode mathematical procedures in metrical Sanskrit alongside precomputed numerical tables. Evaluating these procedures requires translating verbal algorithmic rules, sexagesimal constants, and letter-numeral encodings into executable code while preserving the operational distinctions of the primary sources. Within the Kerala school of astronomy and mathematics, Parameśvara (ca.\ 1360--1460 CE) composed the \textit{Dṛggaṇita} in 1431--1432 CE to bring computed planetary positions into closer alignment with sustained eclipse and planetary observations \citep{hirose2021,sarma1963,sarma1972}. The treatise is organized into two complementary parts: the first sets out procedural rules and encodes numerical parameters in the \textit{bhūtasaṃkhyā} word-numeral system, whereas the second presents versified equation tables at $6^{\circ}$ intervals using the \textit{kaṭapayādi} consonant-digit notation.
+
+This dual textual architecture creates a direct numerical falsifiability test. If an implementation of the procedural equations described in the first part reproduces the precomputed \textit{kaṭapayādi} table entries preserved in the second part, the computational pipeline is internally consistent with the textual reconstruction. Conversely, residual discrepancies isolate points of numerical sensitivity, such as interpolation grid spacing, divisor rounding, branch signs, or scribal variants across manuscript witnesses. In this study, we focus on the outer planets Jupiter and Saturn and examine a bounded technical question: does an explicit Python implementation of the equation procedures reconstructed by \citet{hirose2021} reproduce the ninety published integer-arcminute entries across the six Jupiter and Saturn equation tables?
+
+To prevent modern orbital parameters from contaminating historical claims, our software architecture enforces a strict separation across three classes of numerical quantities:
+\begin{enumerate}
+    \item \textbf{Historical textual inputs:} Constants, sine-table values, and integer-arcminute equation entries transcribed from the published secondary reconstruction \citep{hirose2021} and critical edition \citep{sarma1963}.
+    \item \textbf{Separate modern baseline:} Geometric JPL Horizons vectors are used only to evaluate a fixed-element J2000 two-body Kepler comparator; no Dṛggaṇita--JPL accuracy claim is made.
+    \item \textbf{Exploratory modern parameters:} A separate fitting module is present in the software repository, but fitted values are not used as historical constants or as evidence in the present table audit.
+\end{enumerate}
+
+The paper makes three bounded contributions. First, it translates the equation procedures reconstructed by Hirose into a modular, executable implementation, including both fast-radial-distance methods. Second, it validates that implementation point by point against six published Jupiter and Saturn tables and reports residual statistics rather than only a maximum error. Third, it documents a separate modern Kepler--Horizons baseline to make clear which computations are historical and which are contemporary numerical checks. Section~\ref{sec2} describes the textual encodings and software architecture; Sections~\ref{sec3}--\ref{sec4} give the modern reference setup, epoch convention, and reconstructed equations; Section~\ref{sec5} defines the scope of the exploratory fitting code; Section~\ref{sec6} presents the numerical audit; and Sections~\ref{sec7}--\ref{sec8} discuss limitations and conclusions.
+
+\section{Textual Encoding and Software Architecture}\label{sec2}
+
+\subsection{Dual Numerical Representations in the \textit{Dṛggaṇita}}\label{subsec2_1}
+
+As analyzed by \citet{hirose2021} and edited by \citet{sarma1963}, the \textit{Dṛggaṇita} separates procedural instructions from tabular data across distinct representational idioms. In the first part, chapters 1 through 4 specify the elapsed Kali day count (\textit{ahargaṇa}), mean planetary motions, epochal constants (\textit{dhruva}), observer longitude corrections, slow and fast apogees, base and upright sines, corrected divisors, and true-planet longitude procedures. Numerical parameters in this part are expressed in \textit{bhūtasaṃkhyā}, a system in which conventional Sanskrit nouns associated with fixed numbers are combined in place-value order.
+
+In the second part, verses 25--43 encode the slow (\textit{manda}) and fast (\textit{śīghra}) equation tables at $6^{\circ}$ anomaly intervals using \textit{kaṭapayādi} notation, which maps Sanskrit consonants to the digits $0$ through $9$ while treating standalone vowels as zero \citep{hirose2021}. Table~\ref{tab:katapayadi} summarizes the consonant-to-digit correspondence used in this encoding. Because multiple consonants represent the same digit, distinct lexical readings in surviving manuscripts can encode identical numerical values, whereas minor orthographic corruptions in conjunct consonants can alter a decoded digit. For example, a versified entry in \textit{Dṛggaṇita} 2.26 illustrates how \textit{kaṭapayādi} syllables are embedded directly within metrical Sanskrit:
+\begin{quote}
+\textit{\textbf{jā}to \textbf{ba}lāya \textbf{na} \textbf{na}ra\textbf{ś} \textbf{ca}cāra \textbf{nī}lā\textbf{ṅ}gi \textbf{ru}ddhagu\textbf{ḥ} \textbf{ś}ramavit |}\\
+\textit{\textbf{su}ni\textbf{ś}ā \textbf{su}marma punitā\textbf{d} \textbf{dhū}li\textbf{ṣu} \textbf{dhū}rte\textbf{ṣu} \textbf{dhī}jitau vinasa\textbf{ḥ} |}\\
+\textit{\textbf{sū}nārthi\textbf{k}ṣitisūno\textbf{ḥ} ṣaḍaṃśajā māndajā imā jīvā\textbf{ḥ} ||2.26||}
+\end{quote}
+In our digital representation, the term ``table'' denotes an analytically normalized sequence of fifteen discrete argument--value pairs extracted from these versified sequences rather than a claim regarding the physical layout of columns in the historical manuscripts.
+
+\begin{table}[htbp]
+\caption{Correspondence between Sanskrit consonants and digits in the \textit{kaṭapayādi} numerical system as applied to versified equation tables; vowels without a preceding consonant denote $0$.}\label{tab:katapayadi}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lllll}
+\toprule
+$k = 1$ & $kh = 2$ & $g = 3$ & $gh = 4$ & $\dot{n} = 5$ \\
+$c = 6$ & $ch = 7$ & $j = 8$ & $jh = 9$ & $\tilde{n} = 0$ \\
+\midrule
+$\text{ṭ} = 1$ & $\text{ṭ}h = 2$ & $\text{ḍ} = 3$ & $\text{ḍ}h = 4$ & $\text{ṇ} = 5$ \\
+$t = 6$ & $th = 7$ & $d = 8$ & $dh = 9$ & $n = 0$ \\
+\midrule
+$p = 1$ & $ph = 2$ & $b = 3$ & $bh = 4$ & $m = 5$ \\
+\midrule
+$y = 1$ & $r = 2$ & $l = 3$ & $v = 4$ & $\acute{s} = 5$ \\
+$\text{ṣ} = 6$ & $s = 7$ & $h = 8$ & $\text{ḷ} = 9$ & vowel alone $= 0$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The present audit treats the decoded integer-arcminute entries and equation parameters reported by \citet{hirose2021} as fixed inputs. It does not perform an independent collation of manuscript witnesses or re-decode every Sanskrit verse from scratch. Separating computational reproducibility from primary philological collation keeps the inference exact: our validation tests whether the reconstructed mathematical machinery reproduces the published numerical tables at the fifteen sampled arguments per table.
+
+\subsection{Modular Software Architecture}\label{subsec2_2}
+
+The codebase is implemented in Python using NumPy and pandas for vectorized array and tabular operations, Astropy for Julian Day conversions, and Astroquery for batch retrieval of JPL Horizons state vectors. As summarized in Table~\ref{tab:architecture}, the repository isolates the historical equation engine from modern ephemeris and parameter-fitting modules so that the table audit runs locally without network access or modern orbital priors.
+
+\begin{table}[htbp]
+\caption{Architectural separation of modules in the \texttt{drigganita} codebase, distinguishing verified historical table components from modern comparison and exploratory fitting tools.}\label{tab:architecture}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}p{0.23\textwidth}p{0.27\textwidth}p{0.20\textwidth}p{0.20\textwidth}}
+\toprule
+Module / File & Core Responsibility & Input Provenance & Validation Status \\
+\midrule
+\texttt{drigganita/historical/}\newline\texttt{equations.py} & Great-sine scaling, Mādhava 24-entry table, linear/inverse interpolation, divisors, \textit{manda}/\textit{śīghra} arcs, radial distance & \citet{hirose2021} sexagesimal parameters and sine table & Covered by regression tests and 90-point table audit \\
+\texttt{drigganita/historical/}\newline\texttt{validate\_tables.py} & Evaluates 15 arguments across 6 Jupiter/Saturn tables; exports pointwise JSON audit & Published integer-arcminute entries \citep{hirose2021} & Completed; outputs \texttt{historical\_table\_}\newline\texttt{validation.json} \\
+\texttt{ephemeris/kepler.py} \&\newline\texttt{horizons.py} & Fixed J2000 two-body propagation and geometric geocentric JPL Horizons vector retrieval & J2000 osculating elements; Horizons IDs 599 and 699 & Both planets evaluated on 121 monthly epochs; metrics reported in Section~\ref{subsec3_1} \\
+\texttt{fitting/optimizer.py} \&\newline\texttt{fit\_*.py} & Bounded differential evolution + nonlinear least-squares estimation of effective $L_{0}, n, \varpi_{m}, \varpi_{s}$ & Modern longitude series with fixed historical $a, b$ & Exploratory code only; no fitted parameters are used in the reported results \\
+\texttt{fitting/estimate\_kali\_}\newline\texttt{epoch.py} \& \texttt{fit\_dhruva\_}\newline\texttt{from\_kali.py} & \textit{Ārdharātrika} Julian Day conversion, phase-crossing search, and back-propagation to Kali epoch & Conventional epoch $\mathrm{JD}\,588465.5$; benchmark \textit{dhruva}s & Calendar anchor and diagnostics; source-based \textit{ahargaṇa} reconstruction not completed \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+
+
+\section{Modern Reference Baseline and Epoch Representation}\label{sec3}
+
+\subsection{Fixed-Element Kepler Model and Geometric Horizons Reference}\label{subsec3_1}
+
+To establish a modern numerical baseline over a ten-year window without conflating multi-body gravitational perturbations with algorithmic differences, we construct a common monthly grid of $N = 121$ epochs from 1 January 2020 through 1 January 2030. Evaluating all models on an identical epoch grid eliminates temporal interpolation artifacts. The low-complexity baseline retrieves heliocentric J2000 osculating orbital elements for Earth, Jupiter, and Saturn from JPL Horizons, holds those elements fixed, and advances the mean anomaly $M(t)$ linearly using the reported mean daily motion. Figure~\ref{fig:kepler_geom} illustrates the planar two-body geometry relating eccentric anomaly $E$, true anomaly $\nu$, semimajor axis $a$, and semiminor axis $b$. At each epoch, the eccentric anomaly $E(t)$ is obtained by solving Kepler's equation numerically:
+\begin{equation}\label{eq:kepler}
+E - e \sin E = M,
+\end{equation}
+where $e$ is the orbital eccentricity. Orbital-plane coordinates $x^{\prime} = a(\cos E - e)$ and $y^{\prime} = a\sqrt{1 - e^{2}}\sin E$, with semimajor axis $a$, are rotated into the ecliptic reference frame using the J2000 inclination, longitude of the ascending node, and argument of perihelion. Subtracting Earth's heliocentric position vector $\mathbf{r}_{E/\odot}(t)$ from the outer planet's heliocentric vector $\mathbf{r}_{P/\odot}(t)$ yields the geometric geocentric position vector:
+\begin{equation}\label{eq:geocentric}
+\mathbf{r}_{P/E}(t) = \mathbf{r}_{P/\odot}(t) - \mathbf{r}_{E/\odot}(t), \qquad \lambda(t) = \operatorname{atan2}(y_{P/E}, x_{P/E}) \pmod{2\pi}.
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,scale=1.05]
+  % Auxiliary circle of radius a=2.1
+  \draw[dashed,gray!80,thick] (0,0) circle (2.1);
+  % Ellipse: a=2.1, b=1.55
+  \draw[black,thick] (0,0) ellipse (2.1 and 1.55);
+  % Axes
+  \draw[->,thick] (-2.6,0) -- (2.8,0) node[right] {$x$};
+  \draw[->,thick] (0,-2.2) -- (0,2.4) node[above] {$Y$};
+  % Focus f at x = 1.4
+  \coordinate (F) at (1.4,0);
+  \fill (F) circle (1.5pt) node[below right] {$f$};
+  \fill (0,0) circle (1.5pt) node[below left] {$O$};
+  % Point Pc on auxiliary circle at angle 62 deg
+  \coordinate (Pc) at ({2.1*cos(62)},{2.1*sin(62)});
+  % Point P on ellipse with eccentric anomaly E = 62 deg
+  \coordinate (P) at ({2.1*cos(62)},{1.55*sin(62)});
+  \coordinate (Px) at ({2.1*cos(62)},0);
+  \draw[dashed] (Pc) -- (Px);
+  \draw (0,0) -- (Pc);
+  \draw (F) -- (P);
+  % Right angle marker at Px
+  \draw ($(Px)+(0,0.2)$) -- ($(Px)+(0.2,0.2)$) -- ($(Px)+(0.2,0)$);
+  % Arc for E
+  \draw[->,thick] (0.55,0) arc (0:62:0.55);
+  \node at (0.42,0.52) {$E$};
+  % Arc for nu
+  \draw[->,thick] ($(F)+(0.5,0)$) arc (0:98:0.5);
+  \node at ($(F)+(0.45,0.55)$) {$\nu$};
+  % Points
+  \fill (Pc) circle (1.8pt) node[above right] {$P_c$};
+  \fill (P) circle (1.8pt) node[right=2pt] {$P$};
+  % Labels for a and b and periapsis
+  \draw[->,thick] (0,0) -- (-1.3,1.65) node[above left,align=left] {Auxiliary circle of\\radius $a$};
+  \draw[<->,thick] (-1.6,0) -- (-1.6,-1.55) node[midway,left] {$b$};
+  \draw[thick] (0,-2.1) -- (2.1,-2.1);
+  \draw[<->,thick] (0,-1.95) -- (2.1,-1.95) node[midway,below] {$a$};
+  \node[above right] at (2.1,0) {Periapsis};
+\end{tikzpicture}
+\caption{Planar two-body Keplerian geometry showing the ellipse, auxiliary circle of radius $a$, semiminor axis $b$, focus $f$, eccentric anomaly $E$, and true anomaly $\nu$.}\label{fig:kepler_geom}
+\end{figure}
+
+The modern reference series queries JPL Horizons for geometric geocentric state vectors (target identifiers \texttt{599} for Jupiter and \texttt{699} for Saturn, Earth-centered observer), deliberately omitting light-time and stellar aberration corrections so that coordinates remain purely geometric. Wrapped angular residuals between any two longitude series $L_{1}$ and $L_{2}$ are mapped onto $[-180^{\circ}, 180^{\circ})$ to avoid artificial $360^{\circ}$ discontinuities across the $0^{\circ}/360^{\circ}$ origin:
+\begin{equation}\label{eq:wrap}
+\Delta L = \bigl((L_{1} - L_{2} + 180^{\circ}) \bmod 360^{\circ}\bigr) - 180^{\circ}.
+\end{equation}
+Summary error metrics across $N$ epochs are defined as the mean absolute error ($\mathrm{MAE}$) and root-mean-square error ($\mathrm{RMSE}$):
+\begin{equation}\label{eq:mae_rmse}
+\mathrm{MAE} = \frac{1}{N}\sum_{i=1}^{N} |\Delta L_{i}|, \qquad \mathrm{RMSE} = \sqrt{\frac{1}{N}\sum_{i=1}^{N} (\Delta L_{i})^{2}}.
+\end{equation}
+Over the 121 monthly epochs from 2020-01-01 to 2030-01-01, the fixed-element Kepler baseline differs from geometric JPL Horizons as summarized in Table~\ref{tab:modernbaseline}. The Jupiter and Saturn errors are not directly comparable measures of historical-model quality: they quantify the accumulated limitations of holding J2000 osculating elements fixed in a two-body calculation while the Horizons reference includes a more complete dynamical model. This comparison is therefore used only to characterize the modern baseline, not to assess Parameśvara's astronomy.
+
+\begin{table}[htbp]
+\caption{Fixed-J2000 two-body Kepler model residuals against geometric JPL Horizons over 121 monthly epochs (2020-01-01 to 2030-01-01).}\label{tab:modernbaseline}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lrrr}
+\toprule
+Planet & MAE ($^{\circ}$) & RMSE ($^{\circ}$) & Maximum $|\Delta L|$ ($^{\circ}$) \\
+\midrule
+Jupiter & 0.785850 & 0.880270 & 1.364090 \\
+Saturn & 2.246227 & 2.274223 & 2.995382 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Kali-Era Epoch Anchor and Diagnostic Phase Routines}\label{subsec3_2}
+
+For a common time origin, the software adopts the conventional \textit{Ārdharātrika} Kali Yuga epoch, specified as midnight at the start of 18 February 3102 BCE in the proleptic Julian calendar (astronomical year $-3101$, with an astronomical year zero). Under this calendar convention its Julian Day is:
+\begin{equation}\label{eq:jdkali}
+\mathrm{JD}_{\mathrm{Kali}} = 588465.5.
+\end{equation}
+For any target Julian Day $\mathrm{JD}_{t}$, elapsed time is $\Delta t = \mathrm{JD}_{t} - \mathrm{JD}_{\mathrm{Kali}}$ in days, and unwrapped mean longitude advances linearly as $L_{m}(t) = L_{0} + n\,\Delta t$ prior to modulo-$360^{\circ}$ reduction. This value is a calendar conversion of the conventional epoch, not a value derived by fitting planetary longitudes. The present work distinguishes this continuous Julian-day coordinate from the traditional-calendar \textit{ahargaṇa} procedure in Sarma I.1.7--9. The annual conversion rule and epoch offset are documented in the supplementary source audit, but a full converter from traditional Saka year, solar month/day, and tithi inputs is not implemented here. Accordingly, the Julian-day coordinate is used only for the separate modern Kepler--Horizons baseline, not to claim a source-literal historical date calculation.
+
+Two diagnostic routines examine how modern fitted mean rates behave relative to this epoch anchor:
+\begin{enumerate}
+    \item \textbf{Common-phase alignment search:} Given linear mean-longitude models $L_{p}(t) = L_{p,0} + n_{p}(t - t_{p,0})$ for $p \in \{\mathrm{J}, \mathrm{S}\}$, the routine enumerates crossings $L_{p}(t) = \phi_{p} + 360^{\circ}k$ ($k \in \mathbb{Z}$) within a look-back window, computes a rate-weighted compromise epoch $t_{*} = (n_{\mathrm{J}}^{2}t_{\mathrm{J}} + n_{\mathrm{S}}^{2}t_{\mathrm{S}})/(n_{\mathrm{J}}^{2} + n_{\mathrm{S}}^{2})$, and ranks candidate epochs by their joint wrapped phase root-mean-square residual $\mathrm{RMS}_{\phi} = \sqrt{(\Delta\phi_{\mathrm{J}}^{2} + \Delta\phi_{\mathrm{S}}^{2})/2}$. With default target phases $\phi_{\mathrm{J}} = \phi_{\mathrm{S}} = 0^{\circ}$, this serves strictly as a sensitivity diagnostic.
+    \item \textbf{Back-propagated phase diagnostic:} For a modern fit $(L_{p,0}, n_{p})$ at reference epoch $t_{p,0}$, the routine evaluates the effective initial phase at the Kali epoch,
+    \begin{equation}\label{eq:dhruva_backprop}
+    D_{p}^{\mathrm{fit}} = \bigl[L_{p,0} + n_{p}(\mathrm{JD}_{\mathrm{Kali}} - t_{p,0})\bigr] \bmod 360^{\circ},
+    \end{equation}
+    and compares it---without using it as an optimization constraint---against the recorded zero-Kali \textit{dhruva} benchmarks ($-2^{\circ}59^{\prime}$ for Jupiter and $+4^{\circ}08^{\prime}$ for Saturn). Because a linear mean motion fitted over a ten-year modern window neglects five millennia of orbital perturbations, any discrepancy diagnoses long-baseline extrapolation error rather than textual corruption.
+\end{enumerate}
+
+\section{Mathematical Reconstruction of the Equation Procedures}\label{sec4}
+
+\subsection{Great-Sine Scaling and Mādhava's Sine Table}\label{subsec4_1}
+
+Unlike modern trigonometry on a unit circle, Indian astronomical tables scale sines by a fixed great-sine radius $R$ \citep{gupta1969,hirose2021}. Distinguishing the scaled great sine ($\operatorname{Sin}$) from the dimensionless unit sine ($\sin$), we write:
+\begin{equation}\label{eq:greatsine}
+\operatorname{Sin}\theta = R \sin\theta, \qquad R = 3437;44,48 = 3437 + \frac{44}{60} + \frac{48}{3600} \approx 3437.746667.
+\end{equation}
+Because $R$ approximates the number of arcminutes in one radian ($3437.74677^{\prime}$), small great-sine values are numerically commensurate with arc measures in minutes. Preserving explicit sexagesimal parsing in the source constants prevents unit-conversion errors such as misinterpreting \texttt{114;17} as decimal $114.17$ rather than $114 + 17/60$.
+
+The implementation evaluates great sines using Mādhava's 24-entry table as reproduced by \citet{hirose2021}, tabulated at uniform intervals $\Delta\theta = 3^{\circ}45^{\prime} = 225^{\prime}$ across nodes $\theta_{j} = j\,\Delta\theta$ for $j = 0, 1, \dots, 24$, with lower boundary origin $(\theta_{0}, S_{0}) = (0, 0)$ and upper node $S_{24} = R$ at $90^{\circ}$. For an arbitrary first-quadrant argument $\theta \in [\theta_{j}, \theta_{j+1}]$, let $t = (\theta - \theta_{j})/\Delta\theta$. Forward and inverse piecewise-linear interpolations are defined respectively by:
+\begin{equation}\label{eq:interp}
+\widehat{\operatorname{Sin}}(\theta) = (1 - t)S_{j} + t S_{j+1}, \qquad \hat{\theta}(s) = \theta_{j} + \Delta\theta \cdot \frac{s - S_{j}}{S_{j+1} - S_{j}}.
+\end{equation}
+The inverse operator $\operatorname{arcSin}(s)$ recovers the arc directly from a great-sine magnitude $s \in [S_{j}, S_{j+1}]$, ensuring that forward and inverse operations remain exact inverses with respect to the piecewise-linear interpolant rather than mixing discrete tabulated sines with continuous modern inverse trigonometric functions.
+
+\subsection{Quadrant Reduction, Corrected Divisor, and Equation Components}\label{subsec4_2}
+
+For a general angular argument $\theta$, quadrant reduction decomposes the angle into quadrant index $q = \lfloor \theta / 90^{\circ} \rfloor$ and remainder $u = \theta - 90^{\circ}q \in [0^{\circ}, 90^{\circ})$, mapping $\theta$ to a first-quadrant reduced angle $\theta_{\mathrm{red}}$. Base (\textit{bhuja}) and upright (\textit{koṭi}) great-sine magnitudes are evaluated as $B(\theta) = \widehat{\operatorname{Sin}}(\theta_{\mathrm{red}})$ and $U(\theta) = \widehat{\operatorname{Sin}}(90^{\circ} - \theta_{\mathrm{red}})$. Separating component magnitudes from quadrant sign rules allows the table audit to validate the numerical magnitudes independently of the complete signed longitude convention.
+
+Given an anomaly argument $\kappa$, the reconstructed procedure modifies a tabular divisor parameter $a$ using a correction parameter $b$ to form the corrected divisor $h$, and scales the base and upright components by a factor of $10$ \citep{hirose2021}:
+\begin{equation}\label{eq:divisor}
+h = a + \frac{\operatorname{Sin}\kappa}{b}, \qquad p_{B} = 10\,\frac{\operatorname{Sin}\kappa}{h}, \qquad p_{U} = 10\,\frac{\operatorname{Sin}(90^{\circ} - \kappa)}{h}.
+\end{equation}
+Table~\ref{tab:params} lists the sexagesimal equation parameters adopted from \citet[Table~5]{hirose2021} for Jupiter and Saturn.
+
+\begin{table}[htbp]
+\caption{Equation parameters for Jupiter and Saturn adopted from \citet[Table~5]{hirose2021}. Sexagesimal values (e.g., \texttt{114;17} $= 114 + 17/60$) are parsed explicitly prior to floating-point computation.}\label{tab:params}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}llrrl}
+\toprule
+Planet & Equation & Divisor Parameter $a$ & Correction Parameter $b$ & Source Reference \\
+\midrule
+Jupiter & \textit{manda} (slow) & $114;17$ & $-311$ & \citet{hirose2021}, Table 5 \\
+Jupiter & \textit{śīghra} (fast) & $50$ & $1031$ & \citet{hirose2021}, Table 5 \\
+Saturn & \textit{manda} (slow) & $84;13$ & $-1586$ & \citet{hirose2021}, Table 5 \\
+Saturn & \textit{śīghra} (fast) & $90;13$ & $300$ & \citet{hirose2021}, Table 5 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Slow Equation, Fast Radial Distance, and Two-Stage Scope Boundary}\label{subsec4_3}
+
+Figure~\ref{fig:img2} illustrates the geometric correspondence between deferent, eccentric circle, epicycle, apogee, and anomaly for the \textit{manda} and \textit{śīghra} equation procedures in the \textit{Dṛggaṇita} reconstruction. For the slow (\textit{manda}) equation, the scaled base component $p_{B}$ is already expressed in great-sine units, so the equation arc magnitude $\mu$ follows directly from inverse great-sine interpolation,
+\begin{equation}\label{eq:manda}
+\mu = \operatorname{arcSin}(p_{B}),
+\end{equation}
+converted into arcminutes. For the fast (\textit{śīghra}) equation, the hypotenuse (\textit{karṇa} or radial distance $R_{\sigma}$) depends on the zodiacal branch: the upright component $p_{U}$ is added in the Capricorn half-circle (first and fourth quadrants, \textit{makarādi}) and subtracted in the Cancer half-circle (second and third quadrants, \textit{karkyādi}). Our engine implements both the exact Euclidean hypotenuse and the historical arithmetic approximation reconstructed by \citet{hirose2021}:
+\begin{equation}\label{eq:karna_sqrt}
+R_{\sigma,\mathrm{sqrt}} = \sqrt{p_{B}^{2} + (R \pm p_{U})^{2}},
+\end{equation}
+\begin{equation}\label{eq:karna_approx}
+d = R \pm p_{U}, \quad q_{1} = \frac{p_{B}^{2}}{2d}, \quad d_{1} = d + q_{1}, \quad q_{2} = \frac{q_{1}^{2}/2 + q_{1}/34}{d_{1}}, \quad R_{\sigma,\mathrm{approx}} = d_{1} - q_{2}.
+\end{equation}
+The fast equation arc $\sigma$ is then recovered via inverse great-sine interpolation of the normalized chord $s_{\sigma} = (p_{B} \cdot R)/R_{\sigma}$, yielding $\sigma = \operatorname{arcSin}(s_{\sigma})$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{image2.png}
+\caption{(a) Mean planet on the deferent and true planet on the slow epicycle, represented by an eccentric orbit with fixed apogee. (b) True planet on the fast epicycle, forming an eccentric orbit with fixed centre and apogee.}
+\label{fig:img2}
+\end{figure}
+
+The present numerical audit stops at the equation magnitudes and their tabulated values. The true-longitude calculation requires additional operations: signed quadrant selection, the sequence of half- and full-corrections, and the source's date and coordinate conventions. Although Sarma I.3.18--22 distinguishes correction order by planetary class, this paper does not use a date-specific signed longitude series as a validated result. Keeping that stage outside the principal claim prevents the table-reproduction test from being mistaken for validation of a complete ephemeris.
+
+\section{Exploratory Parameter Fitting: Scope and Separation}\label{sec5}
+
+The software repository also contains routines for fitting an effective mean-longitude phase, mean daily motion, and two apogee longitudes to modern reference series. These routines are exploratory and are kept separate from the historical equation-table engine. Their parameters are empirical quantities optimized over a modern time interval; they are not transcriptions of the \textit{dhruva}, mean motions, or apogees encoded in the \textit{Dṛggaṇita}. No fitted parameter values are used to generate the 90 table-audit results reported below.
+
+A fit to a modern Kepler or JPL Horizons series would answer a different question from the table audit: how well can a restricted parameterization approximate a modern trajectory over a selected interval? It cannot, by itself, recover Parameśvara's historical constants, because the modern fit absorbs dynamical effects, coordinate choices, and model inadequacies into effective parameters. For this reason, numerical fitting results are not presented as a finding of this paper. A full analysis would require archived optimizer outputs, explicit parameter identifiability tests, training and held-out validation errors, and sensitivity to the selected time interval. The distinction prevents a modern empirical fit from being mistaken for historical evidence.
+
+\section{Numerical Audit Results and Software Verification}\label{sec6}
+
+\subsection{Automated Test Suite and Reproducibility Command}\label{subsec6_1}
+
+Prior to evaluating the historical tables, the software logic is verified against a 57-test automated suite (\texttt{tests/test\_historical\_equations.py}) covering sexagesimal conversion, boundary interpolation at $0^{\circ}$ and $90^{\circ}$, inverse great-sine recovery, quadrant reduction, corrected divisor evaluation, and the two radial-distance branches. Unit tests confirm that the software faithfully executes its mathematical specification, though they cannot by themselves validate Sanskrit textual readings. The table audit executes deterministically from the project root via:
+\begin{verbatim}
+python -m drigganita.historical.validate_tables --planet both --radial-method approx
+\end{verbatim}
+
+\subsection{Pointwise Comparison Across the Six Equation Tables}\label{subsec6_2}
+
+Running the validation command evaluates fifteen tabulated anomaly arguments across each of the six Jupiter and Saturn equation tables (ninety entries in total) and compares the rounded integer-arcminute model outputs against the published integer entries in \citet{hirose2021}. Table~\ref{tab:audit} and Figure~\ref{fig:audit_bars} summarize the exact integer match counts and maximum absolute discrepancies.
+
+\begin{table}[htbp]
+\caption{Numerical audit results across all six Jupiter and Saturn equation tables ($15$ arguments per table; $90$ entries total) using the historical approximate radial-distance formula (Eq.~\ref{eq:karna_approx}).}\label{tab:audit}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lllrrrr}
+\toprule
+Planet & Equation Table & Branch / Regime & Sampled & Exact Matches & Match Rate & Max $|\Delta|$ \\
+\midrule
+Jupiter & \textit{manda} (slow) & First quadrant & 15 & $10 / 15$ & $66.7\%$ & $1^{\prime}$ \\
+Jupiter & \textit{śīghra} (fast) & Capricorn (\textit{makarādi}) & 15 & $10 / 15$ & $66.7\%$ & $1^{\prime}$ \\
+Jupiter & \textit{śīghra} (fast) & Cancer (\textit{karkyādi}) & 15 & $12 / 15$ & $80.0\%$ & $1^{\prime}$ \\
+Saturn & \textit{manda} (slow) & First quadrant & 15 & $10 / 15$ & $66.7\%$ & $1^{\prime}$ \\
+Saturn & \textit{śīghra} (fast) & Capricorn (\textit{makarādi}) & 15 & $10 / 15$ & $66.7\%$ & $1^{\prime}$ \\
+Saturn & \textit{śīghra} (fast) & Cancer (\textit{karkyādi}) & 15 & $7 / 15$ & $46.7\%$ & $1^{\prime}$ \\
+\midrule
+\textbf{Total} & \textbf{All six tables} & \textbf{Combined audit} & \textbf{90} & $\mathbf{59 / 90}$ & $\mathbf{65.6\%}$ & $\mathbf{1^{\prime}}$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.82]
+  % Axes
+  \draw[->,thick] (0,0) -- (11.5,0) node[right] {\small Table};
+  \draw[->,thick] (0,0) -- (0,5.2) node[above] {\small Exact matches (of 15)};
+  % Horizontal gridlines and y ticks
+  \foreach \y in {0,2,4,6,8,10,12,14} {
+    \pgfmathsetmacro{\ypos}{\y*0.32}
+    \draw[gray!25] (0,\ypos) -- (11.2,\ypos);
+    \draw (0,\ypos) -- (-0.1,\ypos) node[left] {\footnotesize \y};
+  }
+  % Bars: heights = matches * 0.32
+  \foreach \i/\lbl/\val in {
+    1/{Jup.\ slow}/10,
+    2/{Jup.\ fast Cpr.}/10,
+    3/{Jup.\ fast Cnc.}/12,
+    4/{Sat.\ slow}/10,
+    5/{Sat.\ fast Cpr.}/10,
+    6/{Sat.\ fast Cnc.}/7
+  } {
+    \pgfmathsetmacro{\xpos}{\i*1.65 - 0.55}
+    \pgfmathsetmacro{\bh}{\val*0.32}
+    \fill[blue!65!black] (\xpos,0) rectangle (\xpos+0.85,\bh);
+    \node[above] at (\xpos+0.425,\bh) {\footnotesize \val/15};
+    \node[below,rotate=25,anchor=north east] at (\xpos+0.45,-0.1) {\footnotesize \lbl};
+  }
+\end{tikzpicture}
+\caption{Exact integer-arcminute match counts out of 15 sampled arguments across each of the six Jupiter and Saturn equation tables; every table exhibits a maximum absolute discrepancy of $1^{\prime}$.}\label{fig:audit_bars}
+\end{figure}
+
+Across all ninety entries, no computed value differs from its published integer-arcminute target by more than $1^{\prime}$. Overall, $59$ of $90$ entries ($65.6\%$) match the published integers identically, with individual table agreement peaking at $12/15$ ($80.0\%$) for Jupiter's fast Cancer branch and reaching a minimum of $7/15$ ($46.7\%$) for Saturn's fast Cancer branch. Switching the radial-distance routine from the iterative approximation (Eq.~\ref{eq:karna_approx}) to the direct Euclidean square root (Eq.~\ref{eq:karna_sqrt}) preserves the same $1^{\prime}$ maximum discrepancy ceiling across all six tables at integer-arcminute resolution.
+
+The maximum discrepancy alone does not show whether residuals are balanced around zero. We therefore calculate, for each table, the mean absolute residual (MAR) and mean signed residual (MSR) from the pointwise differences $\delta_i = C_i-E_i$, where $C_i$ is the computed integer-arcminute value and $E_i$ is the corresponding published value. Positive MSR indicates that the implementation tends to return larger values; negative MSR indicates the opposite. Table~\ref{tab:residualstats} gives these additional diagnostics. The largest MAR occurs in Saturn's fast Cancer branch ($0.533^{\prime}$), which also has the lowest exact-match count. Its MSR is $-0.400^{\prime}$, indicating a small negative tendency across the sampled points. These are descriptive statistics for the fifteen tabulated arguments in each table; they should not be interpreted as estimates of uncertainty for unsampled anomalies.
+
+\begin{table}[htbp]
+\caption{Pointwise integer-arcminute residual statistics. Residuals are computed minus published values; MAR is mean absolute residual and MSR is mean signed residual.}\label{tab:residualstats}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}llrrrr}
+\toprule
+Planet & Table & Exact matches & MAR ($^{\prime}$) & MSR ($^{\prime}$) & Maximum $|\delta_i|$ ($^{\prime}$) \\
+\midrule
+Jupiter & \textit{manda} & 10/15 & 0.333 & +0.067 & 1 \\
+Jupiter & \textit{śīghra}, Capricorn & 10/15 & 0.333 & +0.067 & 1 \\
+Jupiter & \textit{śīghra}, Cancer & 12/15 & 0.200 & $-0.200$ & 1 \\
+Saturn & \textit{manda} & 10/15 & 0.333 & +0.333 & 1 \\
+Saturn & \textit{śīghra}, Capricorn & 10/15 & 0.333 & $-0.200$ & 1 \\
+Saturn & \textit{śīghra}, Cancer & 7/15 & 0.533 & $-0.400$ & 1 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The residual signs are not uniformly distributed across the six tables. In particular, all five non-zero Saturn \textit{manda} residuals are positive, whereas seven of the eight non-zero Saturn fast-Cancer residuals are negative. This pattern is a useful diagnostic, but the present sample is too small to identify its cause. Possible sources include the interpolation procedure, the treatment of intermediate quantities, or the rounding convention used in preparing the published tables. The data do not justify selecting one explanation without further controlled tests.
+
+\section{Error Analysis and Methodological Boundaries}\label{sec7}
+
+\subsection{Interpreting Sub-Arcminute Residuals and Discretization}\label{subsec7_1}
+
+Because the published \textit{kaṭapayādi} table entries are quantized to integer arcminutes whereas the Python pipeline evaluates floating-point arithmetic, a sub-arcminute difference of even $0.05^{\prime}$ near a half-integer boundary can shift a rounded integer by $1^{\prime}$. Exact integer match counts are therefore sensitive to whether the historical table compiler rounded to the nearest arcminute, truncated fractional arcminutes, or applied intermediate rounding after divisor division. The $1^{\prime}$ maximum discrepancy bound is a useful summary at the published integer resolution, but it does not reveal the underlying unrounded residuals. The exact-match fraction and the residual statistics in Table~\ref{tab:residualstats} should therefore be read together.
+
+Saturn's fast Cancer branch has the lowest exact-match fraction ($7/15$) and the largest MAR ($0.533^{\prime}$). The sign distribution is predominantly negative, as shown in Table~\ref{tab:residualstats}. This is an observed property of the tabulated comparison. It is not yet possible to attribute it to the subtractive radial branch, interpolation curvature, or intermediate rounding, because those mechanisms have not been isolated in a controlled sensitivity analysis. A subsequent analysis should compare unrounded outputs from the two radial-distance methods at identical anomaly arguments, then vary interpolation and rounding independently.
+
+\subsection{Taxonomy of Uncertainty in Computational History of Astronomy}\label{subsec7_2}
+
+A $1^{\prime}$ numerical bound across a reconstructed pipeline aggregates five distinct layers of uncertainty that must not be conflated:
+\begin{enumerate}
+    \item \textbf{Textual uncertainty:} Orthographic variants, damaged syllables, and editorial emendations across surviving manuscript witnesses \citep{sarma1963}.
+    \item \textbf{Decoding uncertainty:} Syllable segmentation in \textit{kaṭapayādi} verses and place-value ordering in \textit{bhūtasaṃkhyā} expressions \citep{hirose2021}.
+    \item \textbf{Algorithmic interpretation uncertainty:} Quadrant sign rules, intermediate rounding conventions, and two-stage correction ordering.
+    \item \textbf{Numerical discretization uncertainty:} Piecewise-linear interpolation across the $3^{\circ}45^{\prime}$ sine grid and iterative square-root approximation.
+    \item \textbf{Implementation uncertainty:} Unit conversions, sexagesimal scaling, and branch-selection logic in software.
+\end{enumerate}
+Numerical agreement at ninety tabulated nodes confirms internal consistency between our software and Hirose's reconstruction, but it does not prove that the historical tables were computed in that exact operational sequence rather than transmitted from an earlier calculation.
+
+\section{Conclusion}\label{sec8}
+
+This study has implemented and numerically audited the \textit{manda} and \textit{śīghra} equation procedures reconstructed for Parameśvara's \textit{Dṛggaṇita}, concentrating on Jupiter and Saturn. The implementation combines the great-sine convention, Mādhava's tabulated sines, piecewise-linear interpolation, corrected divisors, and two alternative evaluations of the fast radial distance. Against the six published equation tables, all 90 calculated integer-arcminute values differ from their reference entries by no more than $1^{\prime}$; 59 values (65.6\%) agree exactly. Reporting the signed residuals and their mean absolute values adds a diagnostic layer: the Saturn fast-Cancer table has the largest mean absolute residual ($0.533^{\prime}$), while the Jupiter fast-Cancer table has the highest exact-match count (12/15).
+
+The principal contribution is computational reproducibility. The implementation makes the reconstructed procedures executable and exposes the numerical steps that connect the sine table and equation parameters to the published table entries. The comparison between the historical iterative approximation and the direct square-root construction also provides a way to examine the role of the \textit{karṇa} calculation without conflating it with the separate problem of assembling signed true longitudes.
+
+The scope of the result is deliberately limited. The equation parameters and published table values are adopted from Hirose's analysis, cross-checked against Sarma's edition; this study does not independently collate all manuscript witnesses or claim a new critical edition. The numerical audit validates the reconstructed equation magnitudes at the 90 published anomaly arguments. It does not validate a complete quadrant-dependent, date-specific \textit{sphuṭa} (true) planetary ephemeris. The source-based annual Kali-day rule and epoch offset are documented separately, while a full traditional-calendar date converter and historical zodiacal zero-point transformation are not claimed. The modern Kepler--Horizons comparison is an independent baseline and is not evidence for or against the historical accuracy of Parameśvara's model.
+
+Within these boundaries, the principal result is complete: an executable reconstruction of the Jupiter and Saturn \textit{manda} and \textit{śīghra} equation magnitudes reproduces all 90 published table entries to within one arcminute. This is a reproducible computational result about the numerical tables and their reconstructed generating procedures. It should not be enlarged into a claim about the full predictive accuracy of Parameśvara's date-specific planetary model.
+
+\backmatter
+
+\bmhead{Acknowledgements}
+Omitted from the double-anonymous review manuscript; institutional and scholarly acknowledgements will be restored in the camera-ready version.
+
+\section*{Declarations}
+
+\begin{itemize}
+    \item \textbf{Funding:} This research received no external grant funding.
+    \item \textbf{Conflict of interest / Competing interests:} The author declares no competing financial or non-financial interests.
+    \item \textbf{Ethics approval and consent to participate:} Not applicable.
+    \item \textbf{Data and code availability:} The Python source code, 57-test regression suite, and validation output (\texttt{outputs/historical\_table\_validation.json}) are packaged in the supplementary software archive and will be deposited in an open-access repository with a persistent identifier upon acceptance.
+    \item \textbf{Use of generative AI:} Generative AI tools were used in preparing and editing the manuscript. The authors are responsible for checking the mathematical content, source interpretations, software, and reported numerical results.
+\end{itemize}
+
+\begin{appendices}
+
+\section{Working Glossary of Sanskrit Astronomical Terms}\label{secA1}
+
+Table~\ref{tab:glossary} summarizes the contextual meanings of the Sanskrit astronomical terms used in this study \citep{hirose2021,sarma1963,sarma1972}.
+
+\begin{table}[htbp]
+\caption{Contextual definitions of Sanskrit astronomical terms used in this study.}\label{tab:glossary}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}p{0.24\textwidth}p{0.72\textwidth}}
+\toprule
+Sanskrit Term (IAST) & Operational Meaning in the \textit{Dṛggaṇita} Reconstruction \\
+\midrule
+\textit{Dṛggaṇita} & ``Observation and Computation''; Parameśvara's 1431--1432 CE astronomical treatise revising earlier \textit{Parahita} planetary parameters. \\
+\textit{bhūtasaṃkhyā} & Word-numeral encoding system used in Part~1 of the \textit{Dṛggaṇita} to express procedural parameters via symbolic nouns. \\
+\textit{kaṭapayādi} & Consonant-to-digit encoding system used in Part~2 verses to record precomputed equation tables at $6^{\circ}$ intervals. \\
+\textit{mahā-jyā} / \textit{jyā} & Great sine ($\operatorname{Sin}\theta = R\sin\theta$) scaled by radius $R = 3437;44,48$ rather than unit radius. \\
+\textit{manda} / \textit{śīghra} & Slow and fast planetary equation procedures, respectively; their operational definitions in this paper follow the reconstructed geometry and equations. \\
+\textit{bhuja} / \textit{koṭi} & Base and upright trigonometric components ($\operatorname{Sin}\theta_{\mathrm{red}}$ and $\operatorname{Sin}(90^{\circ}-\theta_{\mathrm{red}})$) within a reduced first quadrant. \\
+\textit{karṇa} & Radial distance / hypotenuse ($R_{\sigma}$) evaluated in the \textit{śīghra} calculation under Capricorn (additive) or Cancer (subtractive) branches. \\
+\textit{dhruva} & Epochal constant or fixed initial planetary longitude at the reference epoch (e.g., \textit{Ārdharātrika} Kali Yuga start). \\
+\textit{madhyama} / \textit{sphuṭa} & Mean planetary longitude prior to equation corrections, and true (corrected) planetary longitude after applying equations. \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\end{appendices}
+
+\begin{thebibliography}{6}
+
+\bibitem[\protect\citeauthoryear{Duke}{2005}]{duke2005}
+Duke, D.:
+The equant in India: the mathematical basis of ancient Indian planetary models.
+Archive for History of Exact Sciences \textbf{59}(6), 563--576 (2005).
+
+\bibitem[\protect\citeauthoryear{Gupta}{1969}]{gupta1969}
+Gupta, R.C.:
+Second order interpolation in Indian mathematics up to the fifteenth century.
+Indian Journal of History of Science \textbf{4}(1--2), 86--98 (1969).
+
+\bibitem[\protect\citeauthoryear{Hirose}{2021}]{hirose2021}
+Hirose, S.:
+Equation tables in the \textit{Dṛggaṇita} of Parameśvara.
+In: Husson, M., Montelle, C., van Dalen, B. (eds.)
+Editing and Analysing Numerical Tables: Towards a Digital Information System for the History of Astral Sciences,
+PALS 2, pp. 331--362. Brepols, Turnhout (2021).
+
+\bibitem[\protect\citeauthoryear{Plofker}{2009}]{plofker2009}
+Plofker, K.:
+Mathematics in India.
+Princeton University Press, Princeton (2009).
+
+\bibitem[\protect\citeauthoryear{Sarma}{1963}]{sarma1963}
+Sarma, K.V. (ed.):
+\textit{Dṛggaṇita} of Parameśvara.
+Vishveshvaranand Vedic Research Institute, Hoshiarpur (1963).
+
+\bibitem[\protect\citeauthoryear{Sarma}{1972}]{sarma1972}
+Sarma, K.V.:
+A History of the Kerala School of Hindu Astronomy.
+Vishveshvaranand Vedic Research Institute, Hoshiarpur (1972).
+
+\end{thebibliography}
+
+\end{document}

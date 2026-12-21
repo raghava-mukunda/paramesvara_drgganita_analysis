@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drigganita-computational-reconstruction"
+version = "0.3.0"
+description = "Reproducible computational audit of selected Dṛggaṇita planetary equations"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26", "pandas>=2.1", "matplotlib>=3.8",
+  "astropy>=6.0", "astroquery>=0.4.7", "scipy>=1.11",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools]
+packages = ["drigganita", "drigganita.historical", "ephemeris", "fitting", "research"]
+py-modules = ["config", "date_position", "main", "predict_drigganita", "fit_kali_epoch_today"]
